@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+*.gguf           # LLM model files — too large for git; use Git LFS or external download
+*.onnx           # TTS/STT models
+~/.jarvis/       # user data dir never belongs in the repo
+.env
+*.log

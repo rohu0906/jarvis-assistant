@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis — CSS 3D Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --bg-color: #050811;
+
+        /* Layer RGB values for glowing effects */
+        --c-emerald: 16, 185, 129;
+        --c-rose: 244, 63, 94;
+        --c-sky: 14, 165, 233;
+        --c-purple: 168, 85, 247;
+        --c-amber: 245, 158, 11;
+        --c-slate: 241, 245, 249;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        background: radial-gradient(circle at 50% 30%, #111827 0%, var(--bg-color) 100%);
+        color: white;
+        font-family: 'Space Grotesk', sans-serif;
+        height: 100vh;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    header {
+        position: absolute;
+        top: 40px;
+        left: 50px;
+        z-index: 100;
+    }
+
+    header h1 {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #fff;
+        margin: 0 0 8px;
+    }
+
+    header p {
+        font-size: 13px;
+        color: rgba(255,255,255,0.5);
+        margin: 0;
+        font-weight: 300;
+    }
+
+    /* 3D SCENE SETUP */
+    .scene {
+        width: 100vw;
+        height: 100vh;
+        perspective: 1600px; /* high perspective for clean isometric look */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        pointer-events: none;
+    }
+
+    .iso-wrapper {
+        width: 600px;
+        height: 600px;
+        position: relative;
+        transform-style: preserve-3d;
+        /* Breathing animation to showcase the 3D depth */
+        animation: float-iso 24s ease-in-out infinite alternate;
+    }
+
+    @keyframes float-iso {
+        0%   { transform: translateY(80px) rotateX(62deg) rotateZ(-40deg); }
+        100% { transform: translateY(120px) rotateX(58deg) rotateZ(-50deg); }
+    }
+
+    /* LAYERS */
+    .layer {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform: translateZ(var(--layer-z));
+    }
+
+    .layer-plane {
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(var(--layer-rgb), 0.15);
+        background: radial-gradient(circle at center, rgba(var(--layer-rgb), 0.03) 0%, transparent 70%);
+        background-image:
+            linear-gradient(rgba(var(--layer-rgb), 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(var(--layer-rgb), 0.05) 1px, transparent 1px);
+        background-size: 40px 40px;
+        box-shadow: inset 0 0 80px rgba(var(--layer-rgb), 0.05);
+        transform-style: preserve-3d;
+    }
+
+    .layer-name {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        padding-bottom: 12px;
+        font-size: 20px;
+        font-weight: 300;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(var(--layer-rgb), 0.7);
+        text-shadow: 0 0 20px rgba(var(--layer-rgb), 0.6);
+        pointer-events: none;
+    }
+
+    /* MODULES (CUBES) */
+    .shadow {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--w);
+        height: var(--d);
+        background: rgba(0, 0, 0, 0.7);
+        filter: blur(15px);
+        transform: translateZ(1px); /* just above the grid */
+    }
+
+    .module {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: var(--w);
+        height: var(--d);
+        transform-style: preserve-3d;
+    }
+
+    /* The top face is elevated by the height (--h) */
+    .top-face {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform: translateZ(var(--h));
+        background: rgba(var(--rgb), 0.15);
+        border: 1px solid rgba(var(--rgb), 0.6);
+        box-shadow: inset 0 0 30px rgba(var(--rgb), 0.2);
+        backdrop-filter: blur(4px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+
+    .top-face::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: 0 0 15px rgba(var(--rgb), 0.3);
+        pointer-events: none;
+    }
+
+    .title {
+        font-weight: 600;
+        font-size: 14px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.95);
+        margin-bottom: 4px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+    }
+
+    .subtitle {
+        font-weight: 300;
+        font-size: 11px;
+        color: rgba(var(--rgb), 0.9);
+        letter-spacing: 0.02em;
+    }
+
+    /* Fold down the sides from the edges of the top face */
+    .front-face {
+        position: absolute;
+        left: -1px; right: -1px; top: 100%;
+        height: var(--h);
+        background: rgba(var(--rgb), 0.10);
+        border: 1px solid rgba(var(--rgb), 0.4);
+        border-top: none;
+        transform-origin: top;
+        transform: rotateX(-90deg);
+    }
+
+    .side-face {
+        position: absolute;
+        top: -1px; bottom: -1px; left: 100%;
+        width: var(--h);
+        background: rgba(var(--rgb), 0.05);
+        border: 1px solid rgba(var(--rgb), 0.3);
+        border-left: none;
+        transform-origin: left;
+        transform: rotateY(90deg);
+    }
+
+    /* DATA FLOW WIRES */
+    .wire {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: 2px;
+        height: var(--h-wire);
+        transform-origin: top left;
+        transform: translate3d(0, 0, var(--z-top)) rotateX(-90deg) rotateY(45deg);
+        background: rgba(var(--rgb), 0.15);
+        overflow: hidden;
+        box-shadow: 0 0 10px rgba(var(--rgb), 0.3);
+    }
+
+    .wire::after {
+        content: '';
+        position: absolute;
+        top: 0; left: -1px; width: 4px; height: 60px;
+        background: rgba(var(--rgb), 1);
+        box-shadow: 0 0 15px 2px rgba(var(--rgb), 1);
+        border-radius: 4px;
+    }
+
+    .wire-down::after {
+        animation: pulse-down var(--speed) infinite linear;
+        animation-delay: var(--delay);
+    }
+
+    .wire-up::after {
+        animation: pulse-up var(--speed) infinite linear;
+        animation-delay: var(--delay);
+    }
+
+    @keyframes pulse-down {
+        0%   { transform: translateY(-60px); opacity: 0; }
+        10%  { opacity: 1; }
+        90%  { opacity: 1; }
+        100% { transform: translateY(var(--h-wire)); opacity: 0; }
+    }
+
+    @keyframes pulse-up {
+        0%   { transform: translateY(var(--h-wire)); opacity: 0; }
+        10%  { opacity: 1; }
+        90%  { opacity: 1; }
+        100% { transform: translateY(-60px); opacity: 0; }
+    }
+
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Jarvis Data Core</h1>
+    <p>Hardware-accelerated CSS 3D architectural stack</p>
+</header>
+
+<div class="scene">
+    <div class="iso-wrapper">
+
+        <!-- L0: PERSISTENCE (Emerald) -->
+        <div class="layer" style="--layer-z: 0px; --layer-rgb: var(--c-emerald)">
+            <div class="layer-plane"><div class="layer-name">L0 : Persistence</div></div>
+
+            <div class="shadow" style="--x: 80px; --y: 120px; --w: 240px; --d: 180px;"></div>
+            <div class="module" style="--x: 80px; --y: 120px; --w: 240px; --d: 180px; --h: 24px; --rgb: var(--c-emerald)">
+                <div class="top-face">
+                    <div class="title">SQLite DB</div>
+                    <div class="subtitle">commands · history · audit</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 420px; --y: 80px; --w: 140px; --d: 120px;"></div>
+            <div class="module" style="--x: 420px; --y: 80px; --w: 140px; --d: 120px; --h: 20px; --rgb: var(--c-emerald)">
+                <div class="top-face">
+                    <div class="title">config.yaml</div>
+                    <div class="subtitle">user preferences</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- L1: EXECUTION (Rose) -->
+        <div class="layer" style="--layer-z: 110px; --layer-rgb: var(--c-rose)">
+            <div class="layer-plane"><div class="layer-name">L1 : Execution</div></div>
+
+            <div class="shadow" style="--x: 80px; --y: 120px; --w: 220px; --d: 100px;"></div>
+            <div class="module" style="--x: 80px; --y: 120px; --w: 220px; --d: 100px; --h: 20px; --rgb: var(--c-rose)">
+                <div class="top-face">
+                    <div class="title">Security Gate</div>
+                    <div class="subtitle">sandbox · blocklist</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 80px; --y: 240px; --w: 130px; --d: 90px;"></div>
+            <div class="module" style="--x: 80px; --y: 240px; --w: 130px; --d: 90px; --h: 16px; --rgb: var(--c-rose)">
+                <div class="top-face">
+                    <div class="title">System Ctrl</div>
+                    <div class="subtitle">volume · apps</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 230px; --y: 240px; --w: 120px; --d: 90px;"></div>
+            <div class="module" style="--x: 230px; --y: 240px; --w: 120px; --d: 90px; --h: 16px; --rgb: var(--c-rose)">
+                <div class="top-face">
+                    <div class="title">File Search</div>
+                    <div class="subtitle">ripgrep</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- L2: PARSER & LLM (Sky / Purple) -->
+        <div class="layer" style="--layer-z: 220px; --layer-rgb: var(--c-sky)">
+            <div class="layer-plane"><div class="layer-name">L2 : Parsing & Logic</div></div>
+
+            <div class="shadow" style="--x: 80px; --y: 120px; --w: 160px; --d: 100px;"></div>
+            <div class="module" style="--x: 80px; --y: 120px; --w: 160px; --d: 100px; --h: 20px; --rgb: var(--c-sky)">
+                <div class="top-face">
+                    <div class="title">Intent Class</div>
+                    <div class="subtitle">sentence-tf</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 80px; --y: 240px; --w: 140px; --d: 90px;"></div>
+            <div class="module" style="--x: 80px; --y: 240px; --w: 140px; --d: 90px; --h: 16px; --rgb: var(--c-sky)">
+                <div class="top-face">
+                    <div class="title">Entity Extr</div>
+                    <div class="subtitle">spaCy NER</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <!-- Local LLM (Purple) -->
+            <div class="shadow" style="--x: 270px; --y: 230px; --w: 220px; --d: 150px;"></div>
+            <div class="module" style="--x: 270px; --y: 230px; --w: 220px; --d: 150px; --h: 30px; --rgb: var(--c-purple)">
+                <div class="top-face">
+                    <div class="title">Local LLM</div>
+                    <div class="subtitle">llama.cpp · Phi-3</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- L3: VOICE INTERFACE (Amber) -->
+        <div class="layer" style="--layer-z: 330px; --layer-rgb: var(--c-amber)">
+            <div class="layer-plane"><div class="layer-name">L3 : Voice Interface</div></div>
+
+            <div class="shadow" style="--x: 80px; --y: 120px; --w: 140px; --d: 100px;"></div>
+            <div class="module" style="--x: 80px; --y: 120px; --w: 140px; --d: 100px; --h: 20px; --rgb: var(--c-amber)">
+                <div class="top-face">
+                    <div class="title">Wake Word</div>
+                    <div class="subtitle">openwakeword</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 240px; --y: 120px; --w: 140px; --d: 100px;"></div>
+            <div class="module" style="--x: 240px; --y: 120px; --w: 140px; --d: 100px; --h: 20px; --rgb: var(--c-amber)">
+                <div class="top-face">
+                    <div class="title">STT Engine</div>
+                    <div class="subtitle">faster-whisper</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 400px; --y: 250px; --w: 140px; --d: 110px;"></div>
+            <div class="module" style="--x: 400px; --y: 250px; --w: 140px; --d: 110px; --h: 20px; --rgb: var(--c-amber)">
+                <div class="top-face">
+                    <div class="title">TTS Engine</div>
+                    <div class="subtitle">piper-tts</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- L4: UI LAYER (Slate) -->
+        <div class="layer" style="--layer-z: 440px; --layer-rgb: var(--c-slate)">
+            <div class="layer-plane"><div class="layer-name">L4 : UI Layer</div></div>
+
+            <div class="shadow" style="--x: 80px; --y: 120px; --w: 200px; --d: 120px;"></div>
+            <div class="module" style="--x: 80px; --y: 120px; --w: 200px; --d: 120px; --h: 16px; --rgb: var(--c-slate)">
+                <div class="top-face">
+                    <div class="title">Voice Overlay</div>
+                    <div class="subtitle">Dear PyGui</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 300px; --y: 120px; --w: 140px; --d: 90px;"></div>
+            <div class="module" style="--x: 300px; --y: 120px; --w: 140px; --d: 90px; --h: 16px; --rgb: var(--c-slate)">
+                <div class="top-face">
+                    <div class="title">Tray Icon</div>
+                    <div class="subtitle">pystray</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+
+            <div class="shadow" style="--x: 420px; --y: 80px; --w: 140px; --d: 120px;"></div>
+            <div class="module" style="--x: 420px; --y: 80px; --w: 140px; --d: 120px; --h: 16px; --rgb: var(--c-slate)">
+                <div class="top-face">
+                    <div class="title">Settings</div>
+                    <div class="subtitle">config menu</div>
+                    <div class="front-face"></div><div class="side-face"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANIMATED DATA WIRES -->
+        <!-- Center-left primary command pipeline -->
+        <div class="wire wire-down" style="--x: 140px; --y: 170px; --z-top: 440px; --h-wire: 110px; --rgb: var(--c-amber); --speed: 1.2s; --delay: 0.0s"></div>
+        <div class="wire wire-down" style="--x: 140px; --y: 170px; --z-top: 330px; --h-wire: 110px; --rgb: var(--c-sky);   --speed: 1.2s; --delay: 0.2s"></div>
+        <div class="wire wire-down" style="--x: 140px; --y: 170px; --z-top: 220px; --h-wire: 110px; --rgb: var(--c-rose);  --speed: 1.2s; --delay: 0.4s"></div>
+        <div class="wire wire-down" style="--x: 140px; --y: 170px; --z-top: 110px; --h-wire: 110px; --rgb: var(--c-emerald);--speed: 1.2s; --delay: 0.6s"></div>
+
+        <!-- Center-right LLM pipeline -->
+        <!-- Tray to STT -->
+        <div class="wire wire-down" style="--x: 350px; --y: 160px; --z-top: 440px; --h-wire: 110px; --rgb: var(--c-amber); --speed: 1.5s; --delay: 0.2s"></div>
+        <!-- STT to LLM (Horizontal offset in design, but logical wire jump here) -->
+        <div class="wire wire-down" style="--x: 350px; --y: 215px; --z-top: 330px; --h-wire: 110px; --rgb: var(--c-purple);--speed: 1.5s; --delay: 0.5s"></div>
+        <!-- LLM to TTS (Flow moves back UP to Voice layer) -->
+        <div class="wire wire-up"   style="--x: 470px; --y: 280px; --z-top: 330px; --h-wire: 110px; --rgb: var(--c-purple);--speed: 1.5s; --delay: 0.8s"></div>
+
+        <!-- Far-right Settings pipeline -->
+        <div class="wire wire-down" style="--x: 490px; --y: 140px; --z-top: 440px; --h-wire: 440px; --rgb: var(--c-emerald);--speed: 3.5s; --delay: 0s"></div>
+
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis — High-Level 2D Architecture</title>
+<style>
+  :root {
+    --bg: #090D16;
+    --surface: #0F172A;
+    --card: #141E33;
+    --card-border: #1E293B;
+    --card-hover: #1E2E4E;
+    --text-main: #F8FAFC;
+    --text-muted: #94A3B8;
+    --text-dim: #64748B;
+
+    /* Layer Accents */
+    --ui-color: #38BDF8;
+    --ui-bg: rgba(56, 189, 248, 0.08);
+    --ui-border: rgba(56, 189, 248, 0.25);
+
+    --voice-color: #F59E0B;
+    --voice-bg: rgba(245, 158, 11, 0.08);
+    --voice-border: rgba(245, 158, 11, 0.25);
+
+    --intel-color: #06B6D4;
+    --intel-bg: rgba(6, 182, 212, 0.08);
+    --intel-border: rgba(6, 182, 212, 0.25);
+
+    --llm-color: #A855F7;
+    --llm-bg: rgba(168, 85, 247, 0.08);
+    --llm-border: rgba(168, 85, 247, 0.25);
+
+    --exec-color: #F43F5E;
+    --exec-bg: rgba(244, 63, 94, 0.08);
+    --exec-border: rgba(244, 63, 94, 0.25);
+
+    --db-color: #10B981;
+    --db-bg: rgba(16, 185, 129, 0.08);
+    --db-border: rgba(16, 185, 129, 0.25);
+
+    --wire-color: #475569;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 1180px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--card-border);
+    padding-bottom: 18px;
+  }
+
+  .title-group h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title-group h1 span.badge {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--db-color);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .title-group p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .tags {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tag {
+    font-size: 11px;
+    padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Diagram Container */
+  .diagram-container {
+    width: 100%;
+    max-width: 1180px;
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+  }
+
+  /* SVG Canvas for Connectors */
+  svg.wires {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .layers-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Layer Box */
+  .layer {
+    background: var(--card);
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    padding: 16px 20px;
+    position: relative;
+  }
+
+  .layer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .layer-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .layer-title::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .layer-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* Specific Layer Accents */
+  .layer-ui { border-left: 4px solid var(--ui-color); }
+  .layer-ui .layer-title { color: var(--ui-color); }
+  .layer-ui .layer-title::before { background: var(--ui-color); }
+
+  .layer-voice { border-left: 4px solid var(--voice-color); }
+  .layer-voice .layer-title { color: var(--voice-color); }
+  .layer-voice .layer-title::before { background: var(--voice-color); }
+
+  .layer-intel { border-left: 4px solid var(--intel-color); }
+  .layer-intel .layer-title { color: var(--intel-color); }
+  .layer-intel .layer-title::before { background: var(--intel-color); }
+
+  .layer-exec { border-left: 4px solid var(--exec-color); }
+  .layer-exec .layer-title { color: var(--exec-color); }
+  .layer-exec .layer-title::before { background: var(--exec-color); }
+
+  .layer-persistence { border-left: 4px solid var(--db-color); }
+  .layer-persistence .layer-title { color: var(--db-color); }
+  .layer-persistence .layer-title::before { background: var(--db-color); }
+
+  /* Modules Grid inside Layers */
+  .modules-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-split { grid-template-columns: 2fr 1fr; }
+
+  /* Individual Component Card */
+  .module-card {
+    background: #0D1527;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .module-card:hover {
+    border-color: #334155;
+    background: var(--card-hover);
+  }
+
+  .module-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 6px;
+  }
+
+  .module-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .tech-pill {
+    font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+  }
+
+  .module-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .module-specs {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 10px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Specific Card Highlights */
+  .card-llm {
+    border-color: var(--llm-border);
+    background: var(--llm-bg);
+  }
+  .card-llm .module-name { color: #D8B4FE; }
+  .card-llm .tech-pill { background: rgba(168, 85, 247, 0.2); color: #E9D5FF; }
+
+  .card-sec {
+    border-color: var(--exec-border);
+    background: var(--exec-bg);
+  }
+  .card-sec .module-name { color: #FDA4AF; }
+  .card-sec .tech-pill { background: rgba(244, 63, 94, 0.2); color: #FFE4E6; }
+
+  /* Flow indicators */
+  .flow-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #080D1A;
+    border: 1px dashed var(--card-border);
+    border-radius: 6px;
+    padding: 8px 16px;
+    margin: -12px 0;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .flow-step-num {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-main);
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .flow-arrow {
+    color: var(--text-dim);
+  }
+
+  /* Bottom Legend Matrix */
+  .footer-matrix {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 1180px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .matrix-item {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+
+  .matrix-item h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .matrix-item p {
+    font-size: 12px;
+    color: var(--text-main);
+    font-weight: 500;
+  }
+
+  .matrix-item span {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: block;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="title-group">
+      <h1>
+        Jarvis 2D Architecture Overview
+        <span class="badge">100% Offline &amp; Private</span>
+      </h1>
+      <p>Modular, cross-platform voice assistant engine for Windows, macOS, and Linux</p>
+    </div>
+    <div class="tags">
+      <div class="tag">Zero Cloud Dependencies</div>
+      <div class="tag">MIT / Apache-2.0 Stack</div>
+      <div class="tag">Local LLM &amp; Whisper</div>
+    </div>
+  </div>
+
+  <!-- Main Diagram Container -->
+  <div class="diagram-container">
+    <div class="layers-stack">
+
+      <!-- LAYER 1: USER INTERFACE LAYER -->
+      <div class="layer layer-ui">
+        <div class="layer-header">
+          <div class="layer-title">Layer 1: User Interface &amp; Presentation</div>
+          <div class="layer-desc">Lightweight native tray indicator &amp; floating transcription HUD</div>
+        </div>
+        <div class="modules-grid grid-3">
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">System Tray Controller</span>
+              <span class="tech-pill">pystray + Pillow</span>
+            </div>
+            <div class="module-desc">Dynamic color-coded state icon (Idle, Listening, Processing, Speaking). Native contextual right-click menu.</div>
+            <div class="module-specs">
+              <span>Low CPU footprint</span>
+              <span>Always in memory</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Voice Overlay HUD</span>
+              <span class="tech-pill">Dear PyGui</span>
+            </div>
+            <div class="module-desc">Frameless, non-modal overlay displaying real-time speech transcription &amp; synthesized response tokens.</div>
+            <div class="module-specs">
+              <span>GPU-accelerated</span>
+              <span>WCAG AA compliant</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Settings &amp; Config UI</span>
+              <span class="tech-pill">ruamel.yaml</span>
+            </div>
+            <div class="module-desc">Preferences manager for hotkeys, sensitivity, model paths, voice selector, and security blocklists.</div>
+            <div class="module-specs">
+              <span>Debounced writes</span>
+              <span>~/.jarvis/config.yaml</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FLOW BANNER 1: USER INPUT -->
+      <div class="flow-banner">
+        <div class="flow-step">
+          <div class="flow-step-num">1</div>
+          <span>Hotkey (Ctrl+Ctrl) or "Hey Jarvis" Wake Phrase</span>
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <div class="flow-step-num">2</div>
+          <span>16kHz Mono Audio Stream (PyAudio / sounddevice)</span>
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <div class="flow-step-num">3</div>
+          <span>VAD End-of-Speech Detection (Silero VAD)</span>
+        </div>
+      </div>
+
+      <!-- LAYER 2: VOICE INTERFACE MODULE -->
+      <div class="layer layer-voice">
+        <div class="layer-header">
+          <div class="layer-title">Layer 2: Voice Interface Pipeline</div>
+          <div class="layer-desc">On-device acoustic processing, continuous wake-word spotting, and neural synthesis</div>
+        </div>
+        <div class="modules-grid grid-4">
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Audio Capture &amp; VAD</span>
+              <span class="tech-pill">sounddevice + Silero</span>
+            </div>
+            <div class="module-desc">Ring buffer audio stream, 250ms silence detection for utterance cutoff.</div>
+            <div class="module-specs">
+              <span>16 kHz PCM</span>
+              <span>Low latency</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Wake-Word Detector</span>
+              <span class="tech-pill">openwakeword</span>
+            </div>
+            <div class="module-desc">Continuous background keyword spotting with &lt;500ms trigger latency.</div>
+            <div class="module-specs">
+              <span>~2% CPU load</span>
+              <span>Apache-2.0</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Speech-to-Text (STT)</span>
+              <span class="tech-pill">faster-whisper</span>
+            </div>
+            <div class="module-desc">Int8 quantized Whisper small.en model for high-accuracy local transcription.</div>
+            <div class="module-specs">
+              <span>&lt;8% WER</span>
+              <span>Vosk fallback</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Text-to-Speech (TTS)</span>
+              <span class="tech-pill">piper-tts</span>
+            </div>
+            <div class="module-desc">Natural sounding VITS neural voice engine with streaming sentence playback.</div>
+            <div class="module-specs">
+              <span>~150ms latency</span>
+              <span>MIT License</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER 3: COMMAND PARSER & INTELLIGENCE -->
+      <div class="layer layer-intel">
+        <div class="layer-header">
+          <div class="layer-title">Layer 3: Command Parsing &amp; Intelligence</div>
+          <div class="layer-desc">Natural language understanding, entity extraction, and local LLM reasoning fallback</div>
+        </div>
+        <div class="modules-grid grid-split">
+
+          <!-- Left: NLU Parser -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+            <div class="module-card">
+              <div class="module-top">
+                <span class="module-name">Intent Classifier</span>
+                <span class="tech-pill">spaCy + Regex</span>
+              </div>
+              <div class="module-desc">Classifies inputs into deterministic intents (APP_OPEN, FILE_SEARCH, SYS_CTRL) vs general conversation.</div>
+              <div class="module-specs">
+                <span>Deterministic: &lt;5ms</span>
+                <span>Rule/Embedding hybrid</span>
+              </div>
+            </div>
+
+            <div class="module-card">
+              <div class="module-top">
+                <span class="module-name">Entity Extractor</span>
+                <span class="tech-pill">rapidfuzz + NER</span>
+              </div>
+              <div class="module-desc">Fuzzy matching for installed application names, directory targets, parameters, and time expressions.</div>
+              <div class="module-specs">
+                <span>Fast string distance</span>
+                <span>Custom token dictionary</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Local LLM Fallback -->
+          <div class="module-card card-llm">
+            <div class="module-top">
+              <span class="module-name">Local LLM Engine</span>
+              <span class="tech-pill">llama.cpp / Phi-3</span>
+            </div>
+            <div class="module-desc">Embedded 127.0.0.1 HTTP server running GGUF Q4 quantized model for open-ended queries with sentence streaming.</div>
+            <div class="module-specs">
+              <span>~2.2 GB RAM (Phi-3)</span>
+              <span>SSE Token Stream</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LAYER 4: EXECUTION ENGINE & SECURITY -->
+      <div class="layer layer-exec">
+        <div class="layer-header">
+          <div class="layer-title">Layer 4: Execution Engine &amp; Security Layer</div>
+          <div class="layer-desc">OS automation, file search, plugin runtime, and strict command sandboxing</div>
+        </div>
+        <div class="modules-grid grid-4">
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">OS &amp; App Launcher</span>
+              <span class="tech-pill">ctypes / xdg / appscript</span>
+            </div>
+            <div class="module-desc">Platform-native application launching, window focus, volume and media control.</div>
+            <div class="module-specs">
+              <span>Win / macOS / Linux</span>
+              <span>Native API binds</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Local File Search</span>
+              <span class="tech-pill">ripgrep / os.walk</span>
+            </div>
+            <div class="module-desc">Fast file name and content search indexing within user home directories.</div>
+            <div class="module-specs">
+              <span>Top-5 rank filter</span>
+              <span>Sanitized paths</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Plugin Runtime</span>
+              <span class="tech-pill">PluginBase ABI</span>
+            </div>
+            <div class="module-desc">Dynamic loader for drop-in modules (~/.jarvis/plugins/) with isolated state.</div>
+            <div class="module-specs">
+              <span>Extensible</span>
+              <span>Isolated SQLite keys</span>
+            </div>
+          </div>
+
+          <div class="module-card card-sec">
+            <div class="module-top">
+              <span class="module-name">Security Sandbox</span>
+              <span class="tech-pill">Gate &amp; Blocklist</span>
+            </div>
+            <div class="module-desc">Inspects intent and raw text before execution. Rejects dangerous shell commands and enforces least privilege.</div>
+            <div class="module-specs">
+              <span>Zero root execution</span>
+              <span>Audit log write</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER 5: PERSISTENCE LAYER -->
+      <div class="layer layer-persistence">
+        <div class="layer-header">
+          <div class="layer-title">Layer 5: Local Persistence Layer</div>
+          <div class="layer-desc">Zero-cloud, strictly local structured storage and configuration files</div>
+        </div>
+        <div class="modules-grid grid-3">
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">SQLite Database</span>
+              <span class="tech-pill">~/.jarvis/jarvis.db</span>
+            </div>
+            <div class="module-desc">WAL-mode database storing command history, conversational context turns, audit logs, and plugin state.</div>
+            <div class="module-specs">
+              <span>POSIX 0600 permissions</span>
+              <span>Built-in stdlib</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">YAML Configuration</span>
+              <span class="tech-pill">~/.jarvis/config.yaml</span>
+            </div>
+            <div class="module-desc">Human-readable, versioned user configuration file for hotkeys, sensitivities, blocklists, and models.</div>
+            <div class="module-specs">
+              <span>Round-trip schema</span>
+              <span>Local file I/O</span>
+            </div>
+          </div>
+
+          <div class="module-card">
+            <div class="module-top">
+              <span class="module-name">Model Cache Registry</span>
+              <span class="tech-pill">~/.jarvis/models/</span>
+            </div>
+            <div class="module-desc">Local storage for verified ONNX, GGUF, and acoustic models with SHA-256 integrity checks.</div>
+            <div class="module-specs">
+              <span>One-time download</span>
+              <span>Checksum verified</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Technology Matrix Footer -->
+  <div class="footer-matrix">
+    <div class="matrix-item">
+      <h3><span>🎤</span> Speech Pipeline</h3>
+      <p>faster-whisper + piper</p>
+      <span>Local int8 STT + VITS neural TTS</span>
+    </div>
+    <div class="matrix-item">
+      <h3><span>🧠</span> Local Reasoning</h3>
+      <p>llama.cpp (Phi-3 / Mistral)</p>
+      <span>Localhost HTTP, zero external calls</span>
+    </div>
+    <div class="matrix-item">
+      <h3><span>🛡️</span> Security &amp; Data</h3>
+      <p>SQLite WAL + Sandboxing</p>
+      <span>Private file-level isolation (0600)</span>
+    </div>
+    <div class="matrix-item">
+      <h3><span>💻</span> Cross-Platform UI</h3>
+      <p>Dear PyGui + pystray</p>
+      <span>GPU-accelerated overlay HUD</span>
+    </div>
+  </div>
+
+</body>
+</html>

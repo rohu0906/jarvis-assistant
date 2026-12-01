@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1020" width="100%" height="100%" style="background-color: #090D16; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </linearGradient>
+
+    <!-- Filters -->
+    <filter id="card-shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+
+    <!-- Markers for Connectors -->
+    <marker id="arrow-ui" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrow-voice" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#F59E0B"/>
+    </marker>
+    <marker id="arrow-intel" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#06B6D4"/>
+    </marker>
+    <marker id="arrow-llm" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#A855F7"/>
+    </marker>
+    <marker id="arrow-exec" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#F43F5E"/>
+    </marker>
+    <marker id="arrow-db" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 8 5 L 0 9 z" fill="#10B981"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1180" height="1020" fill="url(#bg-grad)"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <g transform="translate(40, 40)">
+    <text x="0" y="24" fill="#F8FAFC" font-size="22" font-weight="700" letter-spacing="-0.5">Jarvis — High-Level 2D Architecture Overview</text>
+    <text x="0" y="44" fill="#94A3B8" font-size="13" font-weight="400">Offline-first, zero-cost, voice-controlled desktop AI assistant architecture</text>
+
+    <!-- Privacy Badge -->
+    <rect x="520" y="6" width="160" height="24" rx="4" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-opacity="0.4"/>
+    <text x="600" y="22" fill="#10B981" font-size="11" font-weight="600" text-anchor="middle" letter-spacing="0.5">100% PRIVATE &amp; LOCAL</text>
+
+    <!-- Platform Badges -->
+    <rect x="910" y="6" width="230" height="24" rx="4" fill="#1E293B" stroke="#334155"/>
+    <text x="1025" y="22" fill="#CBD5E1" font-size="11" font-weight="500" text-anchor="middle">Windows 10/11 · macOS · Linux</text>
+
+    <line x1="0" y1="62" x2="1100" y2="62" stroke="#1E293B" stroke-width="1"/>
+  </g>
+
+  <!-- ==================== LAYER 1: USER INTERFACE ==================== -->
+  <g transform="translate(40, 120)" filter="url(#card-shadow)">
+    <!-- Container -->
+    <rect width="1100" height="120" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+    <rect width="4" height="120" rx="2" fill="#38BDF8"/>
+
+    <!-- Layer Header -->
+    <circle cx="24" cy="24" r="4" fill="#38BDF8"/>
+    <text x="36" y="28" fill="#38BDF8" font-size="12" font-weight="700" letter-spacing="1">LAYER 1: USER INTERFACE &amp; PRESENTATION</text>
+    <text x="1076" y="28" fill="#64748B" font-size="11" text-anchor="end">Native tray controls &amp; floating transcription HUD</text>
+
+    <!-- Module 1.1: System Tray -->
+    <g transform="translate(20, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">System Tray Controller</text>
+      <rect x="228" y="10" width="96" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="276" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">pystray + Pillow</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">State indicator (Idle/Listen/Think/Speak) &amp; menus</text>
+    </g>
+
+    <!-- Module 1.2: Voice Overlay -->
+    <g transform="translate(381, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Voice Overlay HUD</text>
+      <rect x="238" y="10" width="86" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="281" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">Dear PyGui</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Frameless, non-modal speech transcript &amp; response</text>
+    </g>
+
+    <!-- Module 1.3: Settings UI -->
+    <g transform="translate(742, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Settings &amp; Config UI</text>
+      <rect x="228" y="10" width="96" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="276" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">ruamel.yaml</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Hotkey, sensitivity, model paths, &amp; blocklist editor</text>
+    </g>
+  </g>
+
+  <!-- Flow Connector 1 -> 2 -->
+  <g transform="translate(40, 248)">
+    <rect width="1100" height="28" rx="4" fill="#080D1A" stroke="#1E293B" stroke-dasharray="4,4"/>
+    <circle cx="24" cy="14" r="8" fill="#38BDF8" fill-opacity="0.2"/>
+    <text x="24" y="18" fill="#38BDF8" font-size="10" font-weight="700" text-anchor="middle">1</text>
+    <text x="40" y="18" fill="#CBD5E1" font-size="11">Hotkey (Double-Ctrl) or "Hey Jarvis" Audio</text>
+
+    <text x="350" y="18" fill="#64748B" font-size="12">➔</text>
+    <circle cx="380" cy="14" r="8" fill="#F59E0B" fill-opacity="0.2"/>
+    <text x="380" y="18" fill="#F59E0B" font-size="10" font-weight="700" text-anchor="middle">2</text>
+    <text x="396" y="18" fill="#CBD5E1" font-size="11">16kHz Mono Stream</text>
+
+    <text x="680" y="18" fill="#64748B" font-size="12">➔</text>
+    <circle cx="710" cy="14" r="8" fill="#F59E0B" fill-opacity="0.2"/>
+    <text x="710" y="18" fill="#F59E0B" font-size="10" font-weight="700" text-anchor="middle">3</text>
+    <text x="726" y="18" fill="#CBD5E1" font-size="11">VAD End-of-Speech Trigger (250ms silence)</text>
+  </g>
+
+  <!-- ==================== LAYER 2: VOICE INTERFACE ==================== -->
+  <g transform="translate(40, 286)" filter="url(#card-shadow)">
+    <rect width="1100" height="126" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+    <rect width="4" height="126" rx="2" fill="#F59E0B"/>
+
+    <circle cx="24" cy="24" r="4" fill="#F59E0B"/>
+    <text x="36" y="28" fill="#F59E0B" font-size="12" font-weight="700" letter-spacing="1">LAYER 2: VOICE INTERFACE PIPELINE</text>
+    <text x="1076" y="28" fill="#64748B" font-size="11" text-anchor="end">On-device acoustic processing, wake-word spotting, &amp; neural TTS</text>
+
+    <!-- 2.1 Audio Capture -->
+    <g transform="translate(20, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Audio Capture &amp; VAD</text>
+      <rect x="135" y="10" width="105" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="187" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">sounddevice+Silero</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">16kHz ring buffer, silence cut</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">Low-latency capture stream</text>
+    </g>
+
+    <!-- 2.2 Wake Word -->
+    <g transform="translate(290, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Wake-Word Detector</text>
+      <rect x="145" y="10" width="95" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="192" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">openwakeword</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">"Hey Jarvis" keyword trigger</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">&lt;500ms latency · ~2% CPU</text>
+    </g>
+
+    <!-- 2.3 STT -->
+    <g transform="translate(560, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Speech-to-Text (STT)</text>
+      <rect x="148" y="10" width="92" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="194" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">faster-whisper</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">Whisper small.en (Int8 Q)</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">&lt;8% WER · Vosk fallback</text>
+    </g>
+
+    <!-- 2.4 TTS -->
+    <g transform="translate(830, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Text-to-Speech (TTS)</text>
+      <rect x="165" y="10" width="75" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="202" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">piper-tts</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">VITS neural audio synthesis</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">~150ms latency · sentence stream</text>
+    </g>
+  </g>
+
+  <!-- ==================== LAYER 3: COMMAND PARSER & INTELLIGENCE ==================== -->
+  <g transform="translate(40, 426)" filter="url(#card-shadow)">
+    <rect width="1100" height="136" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+    <rect width="4" height="136" rx="2" fill="#06B6D4"/>
+
+    <circle cx="24" cy="24" r="4" fill="#06B6D4"/>
+    <text x="36" y="28" fill="#06B6D4" font-size="12" font-weight="700" letter-spacing="1">LAYER 3: COMMAND PARSER &amp; INTELLIGENCE</text>
+    <text x="1076" y="28" fill="#64748B" font-size="11" text-anchor="end">NLU Intent classification, fuzzy entity extraction, &amp; local LLM</text>
+
+    <!-- 3.1 Intent Classifier -->
+    <g transform="translate(20, 42)">
+      <rect width="338" height="80" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Intent Classifier</text>
+      <rect x="230" y="10" width="94" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="277" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">spaCy + Regex</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Categorizes command (APP, FILE, SYS, LLM)</text>
+      <text x="14" y="64" fill="#64748B" font-size="10">&lt;5ms deterministic matching · embeddings fallback</text>
+    </g>
+
+    <!-- 3.2 Entity Extractor -->
+    <g transform="translate(381, 42)">
+      <rect width="338" height="80" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Entity Extractor</text>
+      <rect x="220" y="10" width="104" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="272" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">rapidfuzz + NER</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Extracts app names, search paths, &amp; params</text>
+      <text x="14" y="64" fill="#64748B" font-size="10">Fuzzy string distance against installed app index</text>
+    </g>
+
+    <!-- 3.3 Local LLM Fallback -->
+    <g transform="translate(742, 42)">
+      <rect width="338" height="80" rx="6" fill="#1A1333" stroke="#A855F7" stroke-opacity="0.4"/>
+      <text x="14" y="22" fill="#D8B4FE" font-size="13" font-weight="600">Local LLM Reasoning Engine</text>
+      <rect x="210" y="10" width="114" height="16" rx="3" fill="#A855F7" fill-opacity="0.2"/>
+      <text x="267" y="22" fill="#E9D5FF" font-size="10" font-family="monospace" text-anchor="middle">llama.cpp / Phi-3</text>
+      <text x="14" y="44" fill="#CBD5E1" font-size="11">Answers open-ended conversational questions</text>
+      <text x="14" y="64" fill="#C084FC" font-size="10">127.0.0.1:8080 · Streaming tokens directly to TTS</text>
+    </g>
+  </g>
+
+  <!-- ==================== LAYER 4: EXECUTION & SECURITY ==================== -->
+  <g transform="translate(40, 576)" filter="url(#card-shadow)">
+    <rect width="1100" height="126" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+    <rect width="4" height="126" rx="2" fill="#F43F5E"/>
+
+    <circle cx="24" cy="24" r="4" fill="#F43F5E"/>
+    <text x="36" y="28" fill="#F43F5E" font-size="12" font-weight="700" letter-spacing="1">LAYER 4: EXECUTION ENGINE &amp; SECURITY SANDBOX</text>
+    <text x="1076" y="28" fill="#64748B" font-size="11" text-anchor="end">Cross-platform OS automation, file indexing, &amp; execution gates</text>
+
+    <!-- 4.1 OS Controller -->
+    <g transform="translate(20, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">OS &amp; App Launcher</text>
+      <rect x="145" y="10" width="95" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="192" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">ctypes / xdg / mac</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">App launch, volume &amp; media</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">Native OS API bindings</text>
+    </g>
+
+    <!-- 4.2 File Search -->
+    <g transform="translate(290, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Local File Search</text>
+      <rect x="145" y="10" width="95" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="192" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">ripgrep / os.walk</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">Fast file &amp; content lookup</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">Top-5 results · Path-sanitized</text>
+    </g>
+
+    <!-- 4.3 Plugin Engine -->
+    <g transform="translate(560, 42)">
+      <rect width="250" height="70" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="12" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Plugin Runtime</text>
+      <rect x="152" y="10" width="88" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="196" y="22" fill="#94A3B8" font-size="9.5" font-family="monospace" text-anchor="middle">PluginBase ABI</text>
+      <text x="12" y="44" fill="#94A3B8" font-size="11">Drop-in custom plugins</text>
+      <text x="12" y="60" fill="#64748B" font-size="10">~/.jarvis/plugins/ isolation</text>
+    </g>
+
+    <!-- 4.4 Security Sandbox -->
+    <g transform="translate(830, 42)">
+      <rect width="250" height="70" rx="6" fill="#2A121D" stroke="#F43F5E" stroke-opacity="0.4"/>
+      <text x="12" y="22" fill="#FDA4AF" font-size="13" font-weight="600">Security Sandbox</text>
+      <rect x="150" y="10" width="90" height="16" rx="3" fill="#F43F5E" fill-opacity="0.2"/>
+      <text x="195" y="22" fill="#FFE4E6" font-size="9.5" font-family="monospace" text-anchor="middle">Blocklist Gate</text>
+      <text x="12" y="44" fill="#CBD5E1" font-size="11">Command pattern validation</text>
+      <text x="12" y="60" fill="#FB7185" font-size="10">Blocks destructive actions</text>
+    </g>
+  </g>
+
+  <!-- ==================== LAYER 5: LOCAL PERSISTENCE ==================== -->
+  <g transform="translate(40, 716)" filter="url(#card-shadow)">
+    <rect width="1100" height="120" rx="10" fill="#0F172A" stroke="#1E293B" stroke-width="1"/>
+    <rect width="4" height="120" rx="2" fill="#10B981"/>
+
+    <circle cx="24" cy="24" r="4" fill="#10B981"/>
+    <text x="36" y="28" fill="#10B981" font-size="12" font-weight="700" letter-spacing="1">LAYER 5: LOCAL PERSISTENCE &amp; STORAGE</text>
+    <text x="1076" y="28" fill="#64748B" font-size="11" text-anchor="end">Private, non-networked local database, configs, &amp; model files</text>
+
+    <!-- 5.1 SQLite DB -->
+    <g transform="translate(20, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">SQLite Database (WAL Mode)</text>
+      <rect x="238" y="10" width="86" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="281" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">jarvis.db</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Command history, conversation context, &amp; audit log</text>
+    </g>
+
+    <!-- 5.2 YAML Config -->
+    <g transform="translate(381, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">YAML Configuration File</text>
+      <rect x="238" y="10" width="86" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="281" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">config.yaml</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">Human-readable, versioned schema in ~/.jarvis/</text>
+    </g>
+
+    <!-- 5.3 Model Cache -->
+    <g transform="translate(742, 42)">
+      <rect width="338" height="64" rx="6" fill="#141E33" stroke="#1E293B"/>
+      <text x="14" y="22" fill="#F8FAFC" font-size="13" font-weight="600">Model Registry &amp; Cache</text>
+      <rect x="248" y="10" width="76" height="16" rx="3" fill="#ffffff" fill-opacity="0.06"/>
+      <text x="286" y="22" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">models/</text>
+      <text x="14" y="44" fill="#94A3B8" font-size="11">SHA-256 verified ONNX, GGUF, &amp; acoustic weights</text>
+    </g>
+  </g>
+
+  <!-- ==================== FOOTER / DATA FLOW SUMMARY ==================== -->
+  <g transform="translate(40, 850)">
+    <rect width="1100" height="130" rx="8" fill="#0B1120" stroke="#1E293B"/>
+
+    <!-- Column 1 -->
+    <g transform="translate(24, 20)">
+      <text x="0" y="16" fill="#F59E0B" font-size="12" font-weight="700">🎤 SPEECH PIPELINE</text>
+      <text x="0" y="38" fill="#F8FAFC" font-size="12" font-weight="500">faster-whisper + piper-tts</text>
+      <text x="0" y="58" fill="#94A3B8" font-size="11">Int8 Quantized STT (&lt;8% WER)</text>
+      <text x="0" y="76" fill="#64748B" font-size="11">VITS Neural Audio Synthesis (~150ms)</text>
+    </g>
+
+    <!-- Column 2 -->
+    <g transform="translate(300, 20)">
+      <text x="0" y="16" fill="#A855F7" font-size="12" font-weight="700">🧠 LOCAL REASONING</text>
+      <text x="0" y="38" fill="#F8FAFC" font-size="12" font-weight="500">llama.cpp (Phi-3-mini Q4)</text>
+      <text x="0" y="58" fill="#94A3B8" font-size="11">Runs on 127.0.0.1:8080 (isolated)</text>
+      <text x="0" y="76" fill="#64748B" font-size="11">Streams SSE tokens directly into TTS</text>
+    </g>
+
+    <!-- Column 3 -->
+    <g transform="translate(580, 20)">
+      <text x="0" y="16" fill="#F43F5E" font-size="12" font-weight="700">🛡️ SECURITY &amp; ISOLATION</text>
+      <text x="0" y="38" fill="#F8FAFC" font-size="12" font-weight="500">Sandbox + Audit Logger</text>
+      <text x="0" y="58" fill="#94A3B8" font-size="11">Zero root / sudo execution</text>
+      <text x="0" y="76" fill="#64748B" font-size="11">Every action logged to SQLite</text>
+    </g>
+
+    <!-- Column 4 -->
+    <g transform="translate(850, 20)">
+      <text x="0" y="16" fill="#10B981" font-size="12" font-weight="700">💾 DATA PERSISTENCE</text>
+      <text x="0" y="38" fill="#F8FAFC" font-size="12" font-weight="500">Local SQLite (WAL Mode)</text>
+      <text x="0" y="58" fill="#94A3B8" font-size="11">POSIX 0600 file permissions</text>
+      <text x="0" y="76" fill="#64748B" font-size="11">Zero external database calls</text>
+    </g>
+  </g>
+
+</svg>
