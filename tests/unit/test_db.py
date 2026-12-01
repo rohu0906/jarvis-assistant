@@ -11,13 +11,13 @@ from pathlib import Path
 
 # Add project root to path
 project_root = Path(__file__).parent.parent.parent
-sys.path.insert(0, str(project_root / "src"))
+sys.path.insert(0, str(project_root / "src"))  # noqa: E402
 
 # Import schema to get the exact schema SQL
-import jarvis.db.schema as schema_module
+import jarvis.db.schema as schema_module  # noqa: E402
 
 # Import repositories
-from jarvis.db.repositories import (
+from jarvis.db.repositories import (  # noqa: E402
     AuditRepository,
     CommandRepository,
     ConversationRepository,
@@ -68,7 +68,7 @@ def test_schema_tables_and_indexes():
     assert expected_indexes.issubset(indexes), f"Missing indexes: {expected_indexes - indexes}"
 
     conn.close()
-    print("✅ schema_tables_and_indexes passed")
+    print("schema_tables_and_indexes passed")
 
 
 def test_command_repository_works():
@@ -104,7 +104,7 @@ def test_command_repository_works():
     assert all_open[0].intent == "OPEN_APP"
 
     conn.close()
-    print("✅ command_repository_works passed")
+    print("command_repository_works passed")
 
 
 def test_conversation_repository_works():
@@ -121,7 +121,7 @@ def test_conversation_repository_works():
     assert repo.get_turn_count("test-s1") == 1
 
     conn.close()
-    print("✅ conversation_repository_works passed")
+    print("conversation_repository_works passed")
 
 
 def test_plugin_repository_works():
@@ -142,7 +142,7 @@ def test_plugin_repository_works():
     assert records[0].key == "test_key"
 
     conn.close()
-    print("✅ plugin_repository_works passed")
+    print("plugin_repository_works passed")
 
 
 def test_audit_repository_works():
@@ -179,7 +179,7 @@ def test_audit_repository_works():
     assert entries[0].action == "TEST_ACTION"
 
     conn.close()
-    print("✅ audit_repository_works passed")
+    print("audit_repository_works passed")
 
 
 def main():
@@ -189,10 +189,10 @@ def main():
         test_conversation_repository_works()
         test_plugin_repository_works()
         test_audit_repository_works()
-        print("\n🎉 All tests passed!")
+        print("\nAll tests passed!")
         return 0
     except Exception as e:
-        print(f"\n❌ Test failed: {e}")
+        print(f"\nTest failed: {e}")
         return 1
 
 
