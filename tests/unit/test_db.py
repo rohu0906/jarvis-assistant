@@ -143,7 +143,7 @@ def test_audit_repository_works():
 
     entries = repo.get_by_command(cmd_id)
     assert len(entries) == 1
-    assert entries[0].action == "TEST_ACTION"
+    assert entries[0]["action"] == "TEST_ACTION"
 
     conn.close()
     print("audit_repository_works passed")
@@ -165,5 +165,3 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
-
-
