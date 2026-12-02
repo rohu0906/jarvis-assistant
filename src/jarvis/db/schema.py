@@ -1,21 +1,20 @@
 """
-Database Schema Initialization
+Database schema initialization for Jarvis.
 
-Implements the SQLite schema for Jarvis with WAL mode, foreign keys, and
-comprehensive indexes. All database operations are local.
+Defines the SQLite schema with WAL journaling, foreign key enforcement and the
+indexes used by the repository layer. Everything is local; no network access
+is performed.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-import sqlite3
+import contextlib
 import os
-from typing import Optional
+import sqlite3
+from pathlib import Path
 
-# Public constant: path to the database file
 DB_PATH = Path.home() / ".jarvis" / "jarvis.db"
 
-# The complete SQL schema definition
 SCHEMA_SQL = """
 -- Enable Write-Ahead Logging for better concurrency and crash safety
 PRAGMA journal_mode = WAL;
@@ -93,67 +92,28 @@ CREATE INDEX IF NOT EXISTS idx_convo_session       ON conversation_history(sessi
 CREATE INDEX IF NOT EXISTS idx_plugin_state_name   ON plugin_state(plugin_name);
 """
 
+
 def init_db() -> sqlite3.Connection:
     """
-    Initialize the SQLite database.
+    Initialize the SQLite database at DB_PATH.
 
-    Creates the database directory if needed, sets up the schema with
-    Write-Ahead Logging mode and foreign key enforcement, and creates
-    all required indexes.
-
-    The database file is created with restrictive permissions (600) on
-    POSIX systems to prevent unauthorized access.
+    Creates the parent directory, applies the schema, records the schema
+    version and locks the database file down to owner-only permissions on
+    POSIX systems.
 
     Returns:
-        sqlite3.Connection: A configured SQLite connection.
-
-    Example:
-        >>> conn = init_db()
-        >>> repo = CommandRepository(conn)
-        >>> repo.insert(...)
+        A configured sqlite3.Connection with row access by column name.
     """
-    # Create parent directory if it doesn't exist
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    # Connect to database (check_same_thread=False allows multiple threads)
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
-
-    # Execute the complete schema
     conn.executescript(SCHEMA_SQL)
-
-    # Record that schema version 1 has been applied
     conn.execute("INSERT OR IGNORE INTO schema_version(version) VALUES (1)")
     conn.commit()
 
-    # Set restrictive file permissions on POSIX systems
-    # (Windows doesn't support these permissions via os.chmod)
     if os.name != "nt":
-        try:
+        with contextlib.suppress(OSError):
             os.chmod(DB_PATH, 0o600)
-        except (OSError, PermissionError):
-            # Skip if we can't set permissions (may run on Windows)
-            pass
 
-    return conn
-
-
-def get_db_connection(path: Optional[Path] = None) -> sqlite3.Connection:
-    """
-    Get an existing SQLite connection, opening a new one if none exists.
-
-    Args:
-        path: Database file path. If not provided, uses the default DB_PATH.
-
-    Returns:
-        sqlite3.Connection: A configured SQLite connection.
-
-    Note:
-        This differs from init_db in that it doesn't attempt to create the
-        schema on first call. It's useful for scenarios where you need to
-        preserve existing data.
-    """
-    db_path = path or DB_PATH
-    conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
     return conn
