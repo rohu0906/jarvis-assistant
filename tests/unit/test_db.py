@@ -109,7 +109,7 @@ def test_plugin_repository_works():
 
     records = repo.list_state("test_plugin")
     assert len(records) == 1
-    assert records[0].key == "test_key"
+    assert records[0][0] == "test_key"
 
     conn.close()
     print("plugin_repository_works passed")
