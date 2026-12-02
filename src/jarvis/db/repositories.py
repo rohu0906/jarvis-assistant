@@ -286,6 +286,3 @@ class AuditRepository:
             """,
             (command_id,),
         ).fetchall()
-
-
-# Remove trailing comment and ensure clean file end
