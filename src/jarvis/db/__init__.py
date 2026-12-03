@@ -16,11 +16,11 @@ from .repositories import (
 
 
 __all__ = [
-    "DB_PATH",
     "AuditRepository",
     "CommandRecord",
     "CommandRepository",
     "ConversationRepository",
+    "DB_PATH",
     "PluginRepository",
     "init_db",
 ]
