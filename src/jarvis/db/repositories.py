@@ -70,9 +70,7 @@ class CommandRepository:
 
     def get_by_id(self, command_id: int) -> CommandRecord | None:
         """Return a command record by its primary key, or None if not found."""
-        row = self.conn.execute(
-            "SELECT * FROM commands WHERE id = ?", (command_id,)
-        ).fetchone()
+        row = self.conn.execute("SELECT * FROM commands WHERE id = ?", (command_id,)).fetchone()
         if row is None:
             return None
         return self._row_to_record(row)
@@ -164,10 +162,7 @@ class ConversationRepository:
             """,
             (session_id, max_turns * 2),
         ).fetchall()
-        return [
-            {"role": row["role"], "content": row["content"]}
-            for row in reversed(rows)
-        ]
+        return [{"role": row["role"], "content": row["content"]} for row in reversed(rows)]
 
     def get_turn_count(self, session_id: str) -> int:
         """Return the number of conversation turns (user + assistant) for a session."""
@@ -187,10 +182,7 @@ class ConversationRepository:
             """,
             (session_id, max_turns * 2),
         ).fetchall()
-        return [
-            {"role": row["role"], "content": row["content"]}
-            for row in reversed(rows)
-        ]
+        return [{"role": row["role"], "content": row["content"]} for row in reversed(rows)]
 
     def prune_old_sessions(self, keep_days: int = 30) -> int:
         """Delete conversation history older than keep_days. Returns rows deleted."""

@@ -14,12 +14,13 @@ from .repositories import (
 )
 from .schema import DB_PATH, init_db
 
+
 __all__ = [
-    "DB_PATH",
     "AuditRepository",
     "CommandRecord",
     "CommandRepository",
     "ConversationRepository",
+    "DB_PATH",
     "PluginRepository",
     "init_db",
 ]

@@ -35,15 +35,23 @@ def test_schema_tables_and_indexes():
     conn = _create_conn()
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     expected_tables = {
-        "schema_version", "commands", "audit_log",
-        "conversation_history", "plugin_state", "model_registry",
+        "schema_version",
+        "commands",
+        "audit_log",
+        "conversation_history",
+        "plugin_state",
+        "model_registry",
     }
     assert expected_tables.issubset(tables), f"Missing tables: {expected_tables - tables}"
 
     indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     expected_indexes = {
-        "idx_commands_session", "idx_commands_intent", "idx_commands_created",
-        "idx_audit_command", "idx_convo_session", "idx_plugin_state_name",
+        "idx_commands_session",
+        "idx_commands_intent",
+        "idx_commands_created",
+        "idx_audit_command",
+        "idx_convo_session",
+        "idx_plugin_state_name",
     }
     assert expected_indexes.issubset(indexes), f"Missing indexes: {expected_indexes - indexes}"
     conn.close()
@@ -52,6 +60,7 @@ def test_schema_tables_and_indexes():
 
 def test_command_repository_works():
     from jarvis.db.repositories import CommandRepository
+
     conn = _create_conn()
     repo = CommandRepository(conn)
 
@@ -84,6 +93,7 @@ def test_command_repository_works():
 
 def test_conversation_repository_works():
     from jarvis.db.repositories import ConversationRepository
+
     conn = _create_conn()
     repo = ConversationRepository(conn)
 
@@ -98,6 +108,7 @@ def test_conversation_repository_works():
 
 def test_plugin_repository_works():
     from jarvis.db.repositories import PluginRepository
+
     conn = _create_conn()
     repo = PluginRepository(conn)
 
@@ -117,6 +128,7 @@ def test_plugin_repository_works():
 
 def test_audit_repository_works():
     from jarvis.db.repositories import AuditRepository, CommandRepository
+
     conn = _create_conn()
     repo = AuditRepository(conn)
 
