@@ -12,15 +12,4 @@ from .repositories import (
     CommandRepository,
     ConversationRepository,
     PluginRepository,
-]
-
-
-__all__ = [
-    "AuditRepository",
-    "CommandRecord",
-    "CommandRepository",
-    "ConversationRepository",
-    "DB_PATH",
-    "PluginRepository",
-    "init_db",
-]
+)
