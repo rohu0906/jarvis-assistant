@@ -10,8 +10,8 @@ from .base import IntentParser, IntentType, ParsedIntent
 from .intent_parser import HybridIntentParser
 
 __all__ = [
+    "HybridIntentParser",
     "IntentParser",
     "IntentType",
     "ParsedIntent",
-    "HybridIntentParser",
 ]

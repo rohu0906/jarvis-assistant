@@ -271,9 +271,9 @@ def test_save_config_debounced_collapses_calls():
 
         # File should exist and have the FINAL value
         loaded = load_config(cfg_path)
-        assert abs(loaded["tts"]["speed"] - 1.14) < 0.001, (
-            f"expected 1.14, got {loaded['tts']['speed']}"
-        )
+        assert (
+            abs(loaded["tts"]["speed"] - 1.14) < 0.001
+        ), f"expected 1.14, got {loaded['tts']['speed']}"
 
         # Call again with new value
         cfg["tts"]["speed"] = 1.25

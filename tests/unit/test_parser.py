@@ -29,7 +29,6 @@ from jarvis.parser.intent_parser import (  # noqa: E402
     _default_rules,
 )
 
-
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------
@@ -91,9 +90,9 @@ def test_parsed_intent_defaults():
 
 def test_parser_is_abstract_abc():
     """IntentParser must be an ABC that cannot be instantiated directly."""
-    assert issubclass(IntentParser, object)
     import abc
 
+    assert issubclass(IntentParser, abc.ABC)
     try:
         IntentParser()  # type: ignore[abstract]
         raise AssertionError("IntentParser() should raise TypeError")

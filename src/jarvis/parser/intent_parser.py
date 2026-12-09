@@ -23,8 +23,9 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any
 
 from .base import IntentParser, IntentType, ParsedIntent
 
@@ -91,8 +92,7 @@ def _default_rules() -> list[Rule]:
         Rule(
             IntentType.SEARCH_FILES,
             re.compile(
-                r"^(?:find|search(?:\s+for)?|locate|where(?:\s+is|\s+are)?)\s+"
-                r"(?P<query>.+)$",
+                r"^(?:find|search(?:\s+for)?|locate|where(?:\s+is|\s+are)?)\s+" r"(?P<query>.+)$",
                 _C,
             ),
             {"query": "query"},
@@ -103,8 +103,7 @@ def _default_rules() -> list[Rule]:
         Rule(
             IntentType.OPEN_APP,
             re.compile(
-                r"^(?:please\s+)?(?:open|launch|start|run|fire\s*up|bring\s+up)\s+"
-                r"(?P<app>.+)$",
+                r"^(?:please\s+)?(?:open|launch|start|run|fire\s*up|bring\s+up)\s+" r"(?P<app>.+)$",
                 _C,
             ),
             {"app": "app"},
@@ -174,9 +173,7 @@ class HybridIntentParser(IntentParser):
         self._canonical_by_lower: dict[str, str] = {}
         if app_registry:
             for canonical, aliases in app_registry.items():
-                self._app_registry[canonical.lower()] = [
-                    a.lower() for a in [canonical, *aliases]
-                ]
+                self._app_registry[canonical.lower()] = [a.lower() for a in [canonical, *aliases]]
                 self._canonical_by_lower[canonical.lower()] = canonical
 
         self._nlp = nlp
@@ -214,7 +211,8 @@ class HybridIntentParser(IntentParser):
             )
 
         raw = ParsedIntent(
-            intent=IntentType.UNKNOWN, raw_text=text,
+            intent=IntentType.UNKNOWN,
+            raw_text=text,
         )
 
         # Stage 1 — rule-based regex
