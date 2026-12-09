@@ -56,11 +56,17 @@ dev = [
     "pytest==8.2.2",
     "pytest-cov==5.0.0",
     "ruff==0.5.4",
-    "mypy==1.11.0",
+    "mypy==1.15.0",
     "pre-commit==3.8.0",
+    "mkdocs==1.6.1",                # docs build (MIT)
+    "mkdocs-material==9.5.27",      # Material theme (MIT)
+    "mkdocstrings==0.25.1",         # API docs plugin (Apache-2.0)
+    "mkdocs-mermaid2-plugin==1.2.3",  # mermaid diagrams in docs (MIT)
 ]
 voice = [
-    "piper-tts==1.2.0",               # TTS (MIT)
+    "piper-tts==1.9.0",               # TTS (MIT). 1.2.0's piper-phonemize dep has
+                                       # no Windows wheel; 1.4.2+ bundles espeak-ng
+                                       # and ships a win_amd64 wheel.
 ]
 llm = [
     "llama-cpp-python==0.2.90",       # Embedded llama.cpp server (MIT)

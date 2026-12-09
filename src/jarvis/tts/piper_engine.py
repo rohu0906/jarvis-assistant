@@ -23,7 +23,7 @@ import numpy as np
 from .base import TTSEngine
 
 if TYPE_CHECKING:
-    from piper import PiperVoice
+    from piper_tts import PiperVoice
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +96,9 @@ class PiperTTSEngine(TTSEngine):
     def _ensure_loaded(self) -> PiperVoice:
         """Lazily load the Piper voice model on first use.
 
+        Works with both the modern ``piper_tts`` package (>=1.4.2) and the
+        legacy ``piper`` package (1.2.0); the modern name is preferred.
+
         Returns:
             The loaded PiperVoice instance.
 
@@ -108,10 +111,15 @@ class PiperTTSEngine(TTSEngine):
                     f"Piper voice model not found: {self._model_path}\n"
                     "Run: python scripts/download_models.py --preset minimal"
                 )
-            from piper import PiperVoice  # deferred: heavy import
+            # Deferred, heavy import. The package was renamed piper -> piper_tts;
+            # prefer the modern name, fall back to the legacy alias.
+            try:
+                import piper_tts as _piper_mod  # piper-tts >= 1.4.2
+            except ModuleNotFoundError:  # pragma: no cover - legacy install
+                import piper as _piper_mod  # type: ignore[no-redef]
 
             logger.info("Loading Piper voice model: %s", self._model_path)
-            self._voice = PiperVoice.load(str(self._model_path))
+            self._voice = _piper_mod.PiperVoice.load(str(self._model_path))
             self._sample_rate = int(self._voice.config.sample_rate)
             logger.info("Piper model loaded (sample_rate=%d Hz)", self._sample_rate)
         return self._voice
@@ -143,6 +151,51 @@ class PiperTTSEngine(TTSEngine):
         """
         return 1.0 / self._speed
 
+    def _render_chunks(self, text: str, length_scale: float) -> list[np.ndarray]:
+        """Synthesize *text* and return a list of float32 mono audio arrays.
+
+        Bridges the piper-tts API change:
+
+        - Legacy (1.2.0): ``synthesize(text, length_scale=...)`` yields
+          raw numpy arrays.
+        - Modern (>=1.4.2): ``synthesize(text, SynthesisConfig(...))``
+          yields ``AudioChunk`` objects; the float samples live on
+          ``chunk.audio_float_array``.
+
+        Volume is NOT applied here; call sites scale the arrays.
+
+        Args:
+            text: The sentence to synthesize.
+            length_scale: Duration scale (1.0 = normal, 0.5 = 2x fast).
+
+        Returns:
+            A list of float32 arrays, one per synthesized chunk.
+        """
+        voice = self._ensure_loaded()
+
+        # piper-tts >= 1.4.2: synthesize() takes a SynthesisConfig and yields
+        # AudioChunk objects. Legacy 1.2.0: it takes a length_scale kwarg and
+        # yields raw numpy arrays. The ModuleNotFoundError from the modern
+        # import is the signal that we're on a legacy install.
+        try:
+            from piper_tts import SynthesisConfig
+
+            generator = voice.synthesize(text, SynthesisConfig(length_scale=length_scale))
+        except ModuleNotFoundError:  # pragma: no cover - legacy install
+            # piper-tts 1.2.0 API: synthesize() took a length_scale kwarg and
+            # yielded raw numpy arrays. mypy only sees the installed modern
+            # signature, so this call is a flagged-but-correct legacy path.
+            generator = voice.synthesize(text, length_scale=length_scale)  # type: ignore[call-arg]
+
+        chunks: list[np.ndarray] = []
+        for chunk in generator:
+            # Modern chunks are AudioChunk; legacy chunks are numpy arrays.
+            audio = getattr(chunk, "audio_float_array", None)
+            if audio is None:
+                audio = chunk
+            chunks.append(np.asarray(audio, dtype=np.float32))
+        return chunks
+
     # ------------------------------------------------------------------
     # TTSEngine contract (frozen per docs/05_Backend_Schema.md)
     # ------------------------------------------------------------------
@@ -159,12 +212,8 @@ class PiperTTSEngine(TTSEngine):
             Raw WAV file bytes (RIFF header + 16-bit PCM data).
             Returns an empty byte string if Piper produced no audio.
         """
-        voice = self._ensure_loaded()
         length_scale = self._piper_length_scale()
-
-        chunks: list[np.ndarray] = [
-            chunk * self._volume for chunk in voice.synthesize(text, length_scale=length_scale)
-        ]
+        chunks = [c * self._volume for c in self._render_chunks(text, length_scale)]
         if not chunks:
             logger.warning("synthesize: empty audio for text: %r", text[:80])
             return b""
@@ -204,12 +253,8 @@ class PiperTTSEngine(TTSEngine):
         """
         import sounddevice as sd  # deferred: not needed for synthesis-only tests
 
-        voice = self._ensure_loaded()
         length_scale = self._piper_length_scale()
-
-        chunks: list[np.ndarray] = [
-            chunk * self._volume for chunk in voice.synthesize(text, length_scale=length_scale)
-        ]
+        chunks = [c * self._volume for c in self._render_chunks(text, length_scale)]
         if not chunks:
             logger.warning("speak: nothing to play for text: %r", text[:80])
             return

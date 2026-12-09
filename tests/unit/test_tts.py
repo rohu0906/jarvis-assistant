@@ -43,8 +43,12 @@ def _make_fake_voice(sample_rate: int = 22050, num_chunks: int = 2) -> MagicMock
     half = sample_rate // 2
     all_chunks = [samples[:half], samples[half:]]
 
-    def _fake_synthesize(text: str, **_kwargs: object) -> Iterator[np.ndarray]:
-        """Return a fresh iterator on each call (mimics Piper's generator)."""
+    def _fake_synthesize(text: str, *_args: object, **_kwargs: object) -> Iterator[np.ndarray]:
+        """Return a fresh iterator on each call (mimics Piper's generator).
+
+        Accepts a positional SynthesisConfig (piper-tts >= 1.4.2) or a
+        length_scale kwarg (legacy 1.2.0) — both ignored in the mock.
+        """
         return iter(all_chunks[:num_chunks])
 
     voice.synthesize.side_effect = _fake_synthesize
@@ -314,7 +318,11 @@ def test_lazy_loading():
 
     fake_piper = _fake_piper_module()
     fake_piper.PiperVoice.load.return_value = fake_voice
-    old_piper = sys.modules.get("piper")
+    # Pre-seed BOTH module names so _ensure_loaded's `import piper_tts`
+    # resolves to the fake whether or not the real package is installed
+    # (piper-tts >= 1.4.2 is "piper_tts"; legacy 1.2.0 is "piper").
+    old_mods = {k: sys.modules.get(k) for k in ("piper_tts", "piper")}
+    sys.modules["piper_tts"] = fake_piper
     sys.modules["piper"] = fake_piper
     try:
         loaded = eng._ensure_loaded()
@@ -325,10 +333,11 @@ def test_lazy_loading():
         eng._ensure_loaded()
         fake_piper.PiperVoice.load.assert_called_once()
     finally:
-        if old_piper is not None:
-            sys.modules["piper"] = old_piper
-        else:
-            del sys.modules["piper"]
+        for k, v in old_mods.items():
+            if v is not None:
+                sys.modules[k] = v
+            else:
+                sys.modules.pop(k, None)
         fake_model_path.unlink(missing_ok=True)
     print("  lazy_loading passed")
 
