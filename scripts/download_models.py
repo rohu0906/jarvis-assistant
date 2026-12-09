@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -28,77 +29,81 @@ MODELS: dict[str, dict[str, Any]] = {
     # Piper TTS voices (MIT license)
     "en_US-lessac-medium": {
         "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
-        "sha256": "c1c5b6c3c8d5f3e2a1b4d9e8f7c6b5a4d3c2b1a0f9e8d7c6b5a4d3c2b1a0f9e8",
+        "sha256": "5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f",
         "dest": "en_US-lessac-medium.onnx",
         "size_mb": 67,
     },
     "en_US-lessac-low": {
         "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/low/en_US-lessac-low.onnx",
-        "sha256": "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f",
+        "sha256": "f7d01dde371555732c4c314111ac79672b1a5ce2fc19266ab42178fd8df7f375",
         "dest": "en_US-lessac-low.onnx",
         "size_mb": 18,
     },
     "en_US-amy-medium": {
         "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/medium/en_US-amy-medium.onnx",
-        "sha256": "e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6",
+        "sha256": "cf9ccdec59f05adee47173f6fb4d89e8b0c5f30c178748d2572fe4efd1d2724c",
         "dest": "en_US-amy-medium.onnx",
         "size_mb": 67,
     },
     "en_US-ryan-medium": {
         "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx",
-        "sha256": "f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7",
+        "sha256": "33b53106e049f68a51f014e4fa10bf5a04e0f7d6668692dc05228cc4554c1d71",
         "dest": "en_US-ryan-medium.onnx",
         "size_mb": 67,
     },
     # Whisper models (faster-whisper format, MIT license)
     "whisper-tiny.en": {
         "url": "https://huggingface.co/guillaumekln/faster-whisper-tiny.en/resolve/main/model.bin",
-        "sha256": "a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8",
+        "sha256": "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a",
         "dest": "whisper-tiny.en.bin",
         "size_mb": 75,
     },
     "whisper-base.en": {
         "url": "https://huggingface.co/guillaumekln/faster-whisper-base.en/resolve/main/model.bin",
-        "sha256": "b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9",
+        "sha256": "2a166925539a16005f14ff328359f9b9adb9dc4fb631bb3b227526862e93e2ef",
         "dest": "whisper-base.en.bin",
         "size_mb": 142,
     },
     "whisper-small.en": {
         "url": "https://huggingface.co/guillaumekln/faster-whisper-small.en/resolve/main/model.bin",
-        "sha256": "c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0",
+        "sha256": "62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a",
         "dest": "whisper-small.en.bin",
         "size_mb": 466,
     },
     "whisper-medium.en": {
         "url": "https://huggingface.co/guillaumekln/faster-whisper-medium.en/resolve/main/model.bin",
-        "sha256": "d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1",
+        "sha256": "11b220779aea4c6f3ce9d2549c8a95ea869ed84066864b999531ef53e594fe5b",
         "dest": "whisper-medium.en.bin",
         "size_mb": 1500,
     },
     # Vosk models (Apache-2.0)
     "vosk-model-small-en-us": {
-        "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.22.zip",
-        "sha256": "e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2",
-        "dest": "vosk-model-small-en-us-0.22.zip",
+        "url": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+        "sha256": "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
+        "dest": "vosk-model-small-en-us-0.15.zip",
         "size_mb": 40,
     },
     # Wake-word models (OpenWakeWord, Apache-2.0)
     "hey_jarvis": {
-        "url": "https://github.com/dscripka/openWakeWord/releases/download/v0.6.0/hey_jarvis.tflite",
-        "sha256": "f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3",
-        "dest": "hey_jarvis.tflite",
+        # Not fetched via a static URL — openwakeword manages this stock model
+        # through its own download channel (openwakeword.utils.download_models).
+        # Dev A's WakeWordDetector loads from
+        # ~/.jarvis/models/hey_jarvis_v0.1.tflite by default.
+        "provider": "openwakeword",
+        "sha256": "14bff778604985e1b5c19f0f7bbe477a69cf281d8db34b232b3b972411f710e2",
+        "dest": "hey_jarvis_v0.1.tflite",
         "size_mb": 1.5,
     },
     # LLM models (GGUF, various licenses)
     "phi-3-mini-q4_k_m": {
-        "url": "https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4_k_m.gguf",
-        "sha256": "a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4",
+        "url": "https://huggingface.co/microsoft/Phi-3-mini-4k-instruct-gguf/resolve/main/Phi-3-mini-4k-instruct-q4.gguf",
+        "sha256": "8a83c7fb9049a9b2e92266fa7ad04933bb53aa1e85136b7b30f1b8000ff2edef",
         "dest": "phi-3-mini-q4_k_m.gguf",
         "size_mb": 2300,
     },
     "mistral-7b-q4_k_m": {
         "url": "https://huggingface.co/TheBloke/Mistral-7B-Instruct-v0.2-GGUF/resolve/main/mistral-7b-instruct-v0.2.Q4_K_M.gguf",
-        "sha256": "b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5",
+        "sha256": "3e0039fd0273fcbebb49228943b17831aadd55cbcbf56f0af00499be2040ccf9",
         "dest": "mistral-7b-q4_k_m.gguf",
         "size_mb": 4800,
     },
@@ -158,10 +163,21 @@ def compute_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def download_file(url: str, dest: Path, expected_sha256: str | None = None) -> bool:
+def download_file(
+    url: str, dest: Path, expected_sha256: str | None = None, skip_verify: bool = False
+) -> str | None:
     """Download a file with progress bar and optional SHA-256 verification.
 
-    Returns True if download succeeded and (if provided) hash matches.
+    Args:
+        url: Remote URL to fetch.
+        dest: Local destination path.
+        expected_sha256: If given, the file is verified against this hash.
+        skip_verify: If True, download succeeds regardless of hash mismatch.
+            Useful when the recorded hash is a placeholder and needs refresh.
+
+    Returns:
+        The actual SHA-256 hex digest of the downloaded file, or ``None`` if
+        the download itself failed.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
 
@@ -190,21 +206,101 @@ def download_file(url: str, dest: Path, expected_sha256: str | None = None) -> b
     except Exception as e:
         print(f"\n  Failed: {e}")
         dest.unlink(missing_ok=True)
-        return False
+        return None
+
+    actual = compute_sha256(dest)
 
     if expected_sha256:
-        print("  Verifying SHA-256...")
-        actual = compute_sha256(dest)
-        if actual.lower() != expected_sha256.lower():
-            print(f"  Hash mismatch! Expected {expected_sha256[:16]}..., got {actual[:16]}...")
-            dest.unlink(missing_ok=True)
-            return False
-        print("  Hash verified")
+        if skip_verify:
+            print(f"  (verification skipped) SHA-256: {actual}")
+        else:
+            print("  Verifying SHA-256...")
+            if actual.lower() != expected_sha256.lower():
+                print(f"  Hash mismatch! Expected {expected_sha256[:16]}..., got {actual[:16]}...")
+                dest.unlink(missing_ok=True)
+                return None
+            print("  Hash verified")
 
-    return True
+    return actual
 
 
-def download_model(model_name: str, force: bool = False) -> bool:
+def fetch_openwakeword_model(model_name: str, model_dir: Path) -> str | None:
+    """Fetch a stock openwakeword model via openwakeword's own channel.
+
+    Stock wake-word models (e.g. "hey_jarvis") are not available as a plain
+    HTTP download we can pre-hash; the openwakeword package fetches them
+    through ``openwakeword.utils.download_models``. This routes the download
+    through that helper and ensures the file ends up at
+    ``model_dir/<dest>`` so Dev A's WakeWordDetector can load it.
+
+    Args:
+        model_name: Key in ``MODELS`` whose ``provider`` is ``"openwakeword"``.
+        model_dir: Target directory (``MODEL_DIR`` at call time).
+
+    Returns:
+        The SHA-256 hex digest of the file at ``model_dir/<dest>``, or
+        ``None`` if the fetch failed.
+    """
+    meta = MODELS[model_name]
+    dest = model_dir / meta["dest"]
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    # Already in place? Just hash it.
+    if dest.exists():
+        print(f"  {meta['dest']}: already present")
+        return compute_sha256(dest)
+
+    print(f"  Fetching openwakeword model '{model_name}'...")
+    try:
+        import openwakeword.utils as oww_utils  # type: ignore[import-untyped]
+    except ModuleNotFoundError:
+        print("  openwakeword is not installed. Run: pip install openwakeword")
+        return None
+
+    # Ask openwakeword to download into our model dir. The signature varies by
+    # version, so try the download_dir kwarg first, then fall back to the
+    # no-arg form (which downloads into the package's own resources dir).
+    try:
+        oww_utils.download_models(download_dir=str(model_dir))
+    except TypeError:
+        try:
+            oww_utils.download_models()
+        except Exception as exc:
+            print(f"  openwakeword download failed: {exc}")
+            return None
+    except Exception as exc:
+        print(f"  openwakeword download failed: {exc}")
+        return None
+
+    # Locate the fetched file: prefer our dir, then search the openwakeword
+    # package resources if the download went there instead.
+    if not dest.exists():
+        try:
+            import glob
+
+            import openwakeword  # type: ignore[import-untyped]
+
+            pkg = Path(openwakeword.__path__[0])
+            matches = sorted(glob.glob(str(pkg / "**" / meta["dest"]), recursive=True))
+            if not matches:
+                matches = sorted(
+                    glob.glob(str(pkg / "**" / f"{model_name}*.tflite"), recursive=True)
+                )
+            if not matches:
+                print(f"  Could not locate a fetched '{meta['dest']}' file.")
+                return None
+            shutil.copy(matches[0], dest)
+            print(f"  Copied {Path(matches[0]).name} -> {dest.name}")
+        except Exception as exc:
+            print(f"  Could not locate copied model: {exc}")
+            return None
+
+    actual = compute_sha256(dest)
+    print(f"  openwakeword model ready: {dest.name} (SHA-256: {actual[:16]}...)")
+    return actual
+
+
+def download_model(model_name: str, force: bool = False, skip_verify: bool = False) -> bool:
     """Download a single model by name."""
     if model_name not in MODELS:
         print(f"Unknown model: {model_name}")
@@ -213,6 +309,19 @@ def download_model(model_name: str, force: bool = False) -> bool:
     meta = MODELS[model_name]
     dest = MODEL_DIR / meta["dest"]
     index = load_index()
+
+    # openwakeword-provided models use a different fetch path (no static URL).
+    if meta.get("provider") == "openwakeword":
+        if dest.exists() and not force:
+            print(f"  {model_name}: already downloaded")
+            actual = compute_sha256(dest)
+        else:
+            actual = fetch_openwakeword_model(model_name, MODEL_DIR)
+        if actual is not None:
+            index[model_name] = actual
+            save_index(index)
+            return True
+        return False
 
     # Check if already present and verified
     if dest.exists() and not force:
@@ -224,11 +333,73 @@ def download_model(model_name: str, force: bool = False) -> bool:
     elif force:
         print(f"  {model_name}: force re-download...")
 
-    ok = download_file(meta["url"], dest, meta["sha256"])
-    if ok:
-        index[model_name] = meta["sha256"]
+    actual = download_file(meta["url"], dest, meta["sha256"], skip_verify=skip_verify)
+    if actual is not None:
+        # Record the real hash so the index reflects what's actually on disk.
+        index[model_name] = actual
         save_index(index)
-    return ok
+        return True
+    return False
+
+
+def refresh_hashes(model_names: list[str], model_dir: Path) -> int:
+    """Download *model_names* and print a paste-ready MODELS block.
+
+    Each model is downloaded with verification disabled so the (possibly
+    placeholder) recorded hash can't block it. The real SHA-256 of each
+    file is computed and printed in a dict block ready to paste back into
+    the ``MODELS`` constant above.
+
+    Args:
+        model_names: Model keys to refresh (subset of ``MODELS``).
+        model_dir: Where files land (``MODEL_DIR`` at call time).
+
+    Returns:
+        0 if every model's real hash was obtained, 1 otherwise.
+    """
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    results: dict[str, str | None] = {}
+
+    for name in model_names:
+        if name not in MODELS:
+            print(f"Unknown model: {name}")
+            results[name] = None
+            continue
+        meta = MODELS[name]
+        dest = model_dir / meta["dest"]
+        if meta.get("provider") == "openwakeword":
+            actual = fetch_openwakeword_model(name, model_dir)
+        else:
+            actual = download_file(meta["url"], dest, None, skip_verify=True)
+        results[name] = actual
+        if actual is None:
+            print(f"  {name}: download failed, no hash")
+
+    print("\n" + "=" * 70)
+    print("Paste the block below into the MODELS dict in download_models.py:")
+    print("=" * 70)
+    print("MODELS = {")
+    for name, actual in results.items():
+        meta = MODELS[name]
+        print(f'    "{name}": {{')
+        if meta.get("provider"):
+            print(f'        "provider": "{meta["provider"]}",')
+        else:
+            print(f'        "url": "{meta["url"]}",')
+        if actual:
+            print(f'        "sha256": "{actual}",')
+        else:
+            print('        "sha256": "REPLACE_ME",   # download failed')
+        print(f'        "dest": "{meta["dest"]}",')
+        print(f'        "size_mb": {meta["size_mb"]},')
+        print("    },")
+    print("}")
+
+    if any(h is None for h in results.values()):
+        print("\nSome models failed to download — fill in their hashes manually.")
+        return 1
+    print("\nAll hashes retrieved. Paste the block above, then re-run without --no-verify.")
+    return 0
 
 
 def main() -> int:
@@ -253,6 +424,19 @@ def main() -> int:
         "--force",
         action="store_true",
         help="Force re-download even if file exists",
+    )
+    parser.add_argument(
+        "--no-verify",
+        action="store_true",
+        help="Download without enforcing the SHA-256 check (for when the "
+        "recorded hash is a placeholder). The real hash is still recorded.",
+    )
+    parser.add_argument(
+        "--refresh-hashes",
+        action="store_true",
+        help="Download only the listed models, print a paste-ready MODELS block "
+        "with their real SHA-256 values, then exit. Use --models to limit the "
+        "download to just the models you care about.",
     )
     parser.add_argument(
         "--model-dir",
@@ -286,15 +470,21 @@ def main() -> int:
         models_to_download.extend(args.models)
 
     # Deduplicate while preserving order
-    seen = set()
+    seen: set[str] = set()
     models_to_download = [m for m in models_to_download if not (m in seen or seen.add(m))]
 
+    # --refresh-hashes: download just these models and emit a paste-ready block.
+    if args.refresh_hashes:
+        return refresh_hashes(models_to_download, MODEL_DIR)
+
     print(f"Downloading {len(models_to_download)} model(s) to {MODEL_DIR}...")
+    if args.no_verify:
+        print("(SHA-256 verification disabled via --no-verify)")
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
     failed = []
     for model in models_to_download:
-        if not download_model(model, force=args.force):
+        if not download_model(model, force=args.force, skip_verify=args.no_verify):
             failed.append(model)
 
     if failed:

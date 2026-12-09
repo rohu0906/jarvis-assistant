@@ -1,0 +1,47 @@
+# MkDocs configuration for Jarvis
+# Docs site: https://<username>.github.io/jarvis (GitHub Pages)
+# Local preview:  mkdocs serve
+
+site_name: "Jarvis — Offline Voice AI Assistant"
+site_description: "A 100% offline, privacy-first desktop voice assistant. No cloud, no telemetry, zero cost."
+site_url: "https://jarvis-assistant.readthedocs.io"  # adjust after publishing
+repo_url: "https://github.com/your-org/jarvis"
+repo_name: "your-org/jarvis"
+
+docs_dir: docs
+site_dir: site
+
+# --- Theme -----------------------------------------------------------------
+theme:
+  name: readthedocs
+
+# --- Plugins ---------------------------------------------------------------
+plugins:
+  - search
+
+# --- Markdown extras -------------------------------------------------------
+markdown_extensions:
+  - toc:
+      permalink: true
+  - attr_list
+  - md_in_html
+  - admonition
+  - pymdownx.details
+
+# --- Navigation ------------------------------------------------------------
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Getting Started:
+      - Installation: getting-started/installation.md
+      - First Run: getting-started/first-run.md
+  - Modules:
+      - Overview: modules/overview.md
+      - Config: modules/config.md
+      - TTS: modules/tts.md
+      - Database: modules/database.md
+      - Intent Parser: modules/parser.md
+  - Development:
+      - Contribution Guide: development/contributing.md
+      - Code Style: development/code-style.md
+      - Testing: development/testing.md
