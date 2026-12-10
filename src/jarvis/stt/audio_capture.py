@@ -9,7 +9,9 @@ import torch
 
 
 class AudioCapture:
-    def __init__(self, sample_rate: int = 16000, channels: int = 1, device_index: int | None = None):
+    def __init__(
+        self, sample_rate: int = 16000, channels: int = 1, device_index: int | None = None
+    ):
         self.sample_rate = sample_rate
         self.channels = channels
         self.device_index = device_index

@@ -14,16 +14,23 @@ class VoskEngine:
     def __init__(self, model_path: str = "models/vosk-model-small-en-us-0.15"):
         """
         Initialize Vosk model.
-        Note: You must download a small Vosk model to ~/.jarvis/models/vosk/
+
+        Looks for the model under ~/.jarvis/<model_path>. If the model directory
+        does not exist, raises FileNotFoundError with instructions.
         """
         model_dir = Path.home() / ".jarvis" / model_path
         if not model_dir.exists():
-            raise FileNotFoundError(f"Vosk model not found at {model_dir}. Please download a small model.")
+            raise FileNotFoundError(
+                f"Vosk model not found at {model_dir}. "
+                "Download vosk-model-small-en-us-0.15 from "
+                "https://alphacephei.com/vosk/models, unzip it, and place the "
+                "folder under ~/.jarvis/models/."
+            )
 
         self.model = Model(str(model_dir))
 
     def transcribe(self, audio_path: str) -> str:
-        """Transcribe using Vosk."""
+        """Transcribe a WAV file using Vosk. Returns the transcribed text."""
         with wave.open(audio_path, "rb") as wf:
             rec = KaldiRecognizer(self.model, wf.getframerate())
 
