@@ -25,7 +25,7 @@ def test_stt_transcribe_dummy_audio():
             wf.setnchannels(1)
             wf.setsampwidth(2)  # 16-bit
             wf.setframerate(16000)
-            silent_data = b'\x00' * 32000
+            silent_data = b"\x00" * 32000
             wf.writeframes(silent_data)
 
     try:
