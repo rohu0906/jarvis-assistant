@@ -3,9 +3,9 @@ Unit tests for Jarvis STT engine (Whisper + Vosk fallback).
 Runs without a microphone, GPU, or Vosk model.
 """
 
-import wave
-import tempfile
 import os
+import tempfile
+import wave
 
 from jarvis.stt.stt_engine import STTEngine
 
