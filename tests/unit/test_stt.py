@@ -17,7 +17,7 @@ def test_stt_engine_initialization():
 
 
 def test_stt_transcribe_dummy_audio():
-    """Verify transcription method returns a string (or handles missing model gracefully)."""
+    """Verify transcription returns a string (or handles missing model gracefully)."""
     # Create a 1-second silent WAV in temp
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
         tmp_path = f.name
