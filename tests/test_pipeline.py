@@ -7,7 +7,6 @@ import queue
 import time
 
 import sounddevice as sd
-
 from jarvis.wake_word.wake_word import WakeWordDetector
 
 

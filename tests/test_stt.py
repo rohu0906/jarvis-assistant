@@ -6,7 +6,6 @@ import os
 
 import numpy as np
 import soundfile as sf
-
 from jarvis.stt.stt_engine import STTEngine
 
 

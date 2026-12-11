@@ -9,3 +9,5 @@ build/
 ~/.jarvis/       # user data dir never belongs in the repo
 .env
 *.log
+piper-env/
+site/
