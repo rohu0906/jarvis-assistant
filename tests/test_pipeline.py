@@ -31,12 +31,20 @@ def run_test():
     # Request 2 channels to match Device 4's hardware configuration
     try:
         stream = sd.InputStream(
-            device=4, samplerate=16000, channels=2, callback=callback, blocksize=1280
+            device=4,
+            samplerate=16000,
+            channels=2,
+            callback=callback,
+            blocksize=1280,
         )
     except Exception as e:
         print(f"Failed to open input stream on Device 4 ({e}). Falling back to default device.")
         stream = sd.InputStream(
-            device=None, samplerate=16000, channels=1, callback=callback, blocksize=1280
+            device=None,
+            samplerate=16000,
+            channels=1,
+            callback=callback,
+            blocksize=1280,
         )
 
     start_time = time.time()
