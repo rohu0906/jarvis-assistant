@@ -53,18 +53,16 @@ class AudioCapture:
             path = Path(vad_model_path).expanduser()
             if path.exists() and path.suffix == ".jit":
                 import torch  # lazy: only needed for the .jit path
-
                 from silero_vad.utils_vad import get_speech_timestamps
 
                 model = torch.jit.load(str(path)).eval()
                 return model, get_speech_timestamps
             if path.exists() and path.suffix == ".onnx":
                 from silero_vad.model import load_silero_vad
-                from silero_vad.utils_vad import get_speech_timestamps
 
                 # load_silero_vad(onnx=True) has no path argument; build
                 # the wrapper directly so a vendored .onnx is honored.
-                from silero_vad.utils_vad import OnnxWrapper
+                from silero_vad.utils_vad import OnnxWrapper, get_speech_timestamps
 
                 return OnnxWrapper(str(path), force_onnx_cpu=True), get_speech_timestamps
 

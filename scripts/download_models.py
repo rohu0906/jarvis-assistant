@@ -242,8 +242,8 @@ def download_file(
         # git-hosted asset). Record the actual hash and keep the file, but
         # flag that the source entry should be refreshed.
         print(f"  SHA-256 recorded (placeholder): {actual}")
-        print(f"  Re-run: python scripts/download_models.py --models <name> --refresh-hashes")
-        print(f"  ...and paste the real hash back into the MODELS entry.")
+        print("  Re-run: python scripts/download_models.py --models <name> --refresh-hashes")
+        print("  ...and paste the real hash back into the MODELS entry.")
     elif expected_sha256:
         if skip_verify:
             print(f"  (verification skipped) SHA-256: {actual}")
@@ -323,8 +323,10 @@ def fetch_openwakeword_model(model_name: str, model_dir: Path) -> str | None:
             print(f"  openwakeword download failed: {exc}")
             return None
     if not fetch_ok:
-        print("  openwakeword.download_models() signature not recognised; "
-              "assuming the model is already present.")
+        print(
+            "  openwakeword.download_models() signature not recognised; "
+            "assuming the model is already present."
+        )
 
     # Locate the fetched .onnx. Two source locations: our model dir, and the
     # installed openwakeword package's own resources dir (in case the no-arg
@@ -354,17 +356,22 @@ def fetch_openwakeword_model(model_name: str, model_dir: Path) -> str | None:
         # Diagnose: list what wake-ish .onnx files DO exist so we can fix the
         # model_id/match, rather than silently copying an unrelated model.
         all_onnx = [
-            p for root in search_roots for p in glob.glob(str(root / "**" / "*.onnx"), recursive=True)
+            p
+            for root in search_roots
+            for p in glob.glob(str(root / "**" / "*.onnx"), recursive=True)
         ]
-        print(f"  Could not locate a '{match}' .onnx wake model in: "
-              f"{[str(r) for r in search_roots]}")
+        print(
+            f"  Could not locate a '{match}' .onnx wake model in: {[str(r) for r in search_roots]}"
+        )
         if all_onnx:
             print("  Available .onnx files (pick the right model_id/match):")
             for p in sorted(set(all_onnx)):
                 print(f"    - {Path(p).name}")
         else:
-            print("  No .onnx files found at all — openwakeword download may "
-                  "have failed or used a different framework (.tflite?).")
+            print(
+                "  No .onnx files found at all — openwakeword download may "
+                "have failed or used a different framework (.tflite?)."
+            )
         print("  Dev A's app will auto-download the model at first run if needed.")
         return None
 
@@ -381,8 +388,10 @@ def fetch_openwakeword_model(model_name: str, model_dir: Path) -> str | None:
     pool = exact or found
     source = max(pool, key=lambda p: os.path.getmtime(p))
     if not exact:
-        print(f"  NOTE: no exact '{model_id}' filename; using most-recent "
-              f"'{match}' file: {Path(source).name}")
+        print(
+            f"  NOTE: no exact '{model_id}' filename; using most-recent "
+            f"'{match}' file: {Path(source).name}"
+        )
 
     shutil.copy(source, dest)
     print(f"  Copied {Path(source).name} -> {meta['dest']}")
@@ -553,7 +562,7 @@ def refresh_hashes(model_names: list[str], model_dir: Path) -> int:
             print('        "sha256": "REPLACE_ME",   # download failed')
         print(f'        "dest": "{meta["dest"]}",')
         if meta.get("extract"):
-            print(f'        "extract": True,')
+            print('        "extract": True,')
             print(f'        "dest_dir": "{meta["dest_dir"]}",')
         print(f'        "size_mb": {meta["size_mb"]},')
         print("    },")

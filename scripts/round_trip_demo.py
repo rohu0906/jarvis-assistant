@@ -41,12 +41,12 @@ from pathlib import Path
 # (same sys.path convention as tests/unit/*.py).
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import numpy as np  # noqa: E402
-import sounddevice as sd  # noqa: E402
+import numpy as np
+import sounddevice as sd
 
-from jarvis.stt.stt_engine import STTEngine  # noqa: E402
-from jarvis.tts.piper_engine import PiperTTSEngine  # noqa: E402
-from jarvis.wake_word.wake_word import WakeWordDetector  # noqa: E402
+from jarvis.stt.stt_engine import STTEngine
+from jarvis.tts.piper_engine import PiperTTSEngine
+from jarvis.wake_word.wake_word import WakeWordDetector
 
 SAMPLE_RATE = 16000
 BLOCK_SIZE = 1280  # 80 ms at 16 kHz — openwakeword's native frame size
@@ -69,7 +69,7 @@ def wait_for_wake(
     Returns:
         True if the wake word was detected, False on timeout.
     """
-    q: "queue.Queue[np.ndarray]" = queue.Queue()
+    q: queue.Queue[np.ndarray] = queue.Queue()
     detected = {"value": False}
 
     def callback(indata, frames, time_info, status):
@@ -108,9 +108,7 @@ def wait_for_wake(
     return False
 
 
-def record_command(
-    device: int | None, seconds: float, wav_path: Path
-) -> Path:
+def record_command(device: int | None, seconds: float, wav_path: Path) -> Path:
     """Record *seconds* of mono 16 kHz audio and write a 16-bit WAV.
 
     Returns:
@@ -130,9 +128,7 @@ def record_command(
         sd.wait()
     except Exception as exc:  # pragma: no cover - device fallback
         print(f"  (device {device} failed: {exc}; using default)")
-        recording = sd.rec(
-            frames, samplerate=SAMPLE_RATE, channels=1, device=None, dtype="float32"
-        )
+        recording = sd.rec(frames, samplerate=SAMPLE_RATE, channels=1, device=None, dtype="float32")
         sd.wait()
 
     audio = np.clip(recording.flatten(), -1.0, 1.0)
@@ -146,9 +142,7 @@ def record_command(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Jarvis M1 voice round-trip smoke test."
-    )
+    parser = argparse.ArgumentParser(description="Jarvis M1 voice round-trip smoke test.")
     parser.add_argument(
         "--skip-wake",
         action="store_true",
@@ -220,8 +214,14 @@ def main() -> int:
 
     _banner(step, total, f"STT (faster-whisper {args.model})")
     stt = STTEngine(model_size=args.model, use_fallback=False)
-    transcript = stt.transcribe(str(wav_path))
-    print(f"  Transcript: {transcript!r}")
+    # Frozen s5.1 seam: bytes in -> TranscriptResult out.
+    result = stt.transcribe_file(wav_path)
+    transcript = result.text
+    print(
+        f"  Transcript: {transcript!r} "
+        f"(confidence {result.confidence:.2f}, lang {result.language}, "
+        f"{result.duration_ms} ms)"
+    )
     wav_path.unlink(missing_ok=True)
     step += 1
 

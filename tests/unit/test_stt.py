@@ -38,7 +38,9 @@ class _FakeVosk(STTEngine):
     def transcribe(self, audio_bytes: bytes, sample_rate: int = 16000) -> TranscriptResult:
         type(self).last_bytes = audio_bytes
         assert sample_rate == 16000
-        return TranscriptResult(text="hello jarvis", confidence=0.9, language="en", duration_ms=1000)
+        return TranscriptResult(
+            text="hello jarvis", confidence=0.9, language="en", duration_ms=1000
+        )
 
     def transcribe_stream(self, audio_stream) -> TranscriptResult:
         return self.transcribe(b"".join(audio_stream))

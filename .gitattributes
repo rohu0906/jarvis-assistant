@@ -1,0 +1,3 @@
+# Normalize line endings: store LF in the repo, check out LF on all
+# platforms. Prevents CRLF-only phantom diffs on Windows (Rox's machine).
+* text=auto eol=lf
