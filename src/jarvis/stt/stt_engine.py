@@ -1,48 +1,140 @@
 """
-STT engine for Jarvis using faster-whisper with Vosk fallback.
-Transcribes audio into text locally.
+Primary STT engine for Jarvis (faster-whisper) with Vosk fallback.
+
+Public seam follows the frozen contract in ``05_Backend_Schema.md`` section
+5.1 (see ``jarvis.stt.base``): raw PCM bytes in, ``TranscriptResult`` out.
+The faster-whisper + Vosk internals are unchanged; only the seam moved
+from file-path-in/text-out to bytes-in/``TranscriptResult``-out.
 """
 
+import io
+import wave
+from collections.abc import Iterable
+from pathlib import Path
+
+import numpy as np
 from faster_whisper import WhisperModel
 
+from jarvis.stt.base import STTEngine as BaseSTTEngine
+from jarvis.stt.base import TranscriptResult
 from jarvis.stt.vosk_engine import VoskEngine
 
 
-class STTEngine:
-    def __init__(self, model_size: str = "tiny", device: str = "cpu", use_fallback: bool = False):
+class STTEngine(BaseSTTEngine):
+    def __init__(
+        self,
+        model_size: str = "tiny",
+        device: str = "cpu",
+        use_fallback: bool = False,
+        vosk_model_path: str = "models/vosk-model-small-en-us-0.15",
+    ):
         """
-        Initialize the Whisper model with optional Vosk fallback.
+        Initialize the Whisper model, optionally with Vosk fallback enabled.
+
+        ``use_fallback=True`` makes Vosk the primary engine (low-resource
+        mode). ``use_fallback=False`` tries Whisper first and only falls
+        back to Vosk if Whisper fails *and* a Vosk model is available.
         """
         self.use_fallback = use_fallback
+        self.whisper_model: WhisperModel | None = None
         try:
             self.whisper_model = WhisperModel(model_size, device=device, compute_type="int8")
         except Exception as e:
             print(f"Warning: Failed to load Whisper model ({e}). Forcing Vosk fallback.")
             self.use_fallback = True
 
-        self.vosk_engine = None
-        if self.use_fallback:
-            try:
-                self.vosk_engine = VoskEngine()
-            except Exception as e:
-                print(f"Warning: Vosk fallback engine could not be initialized: {e}")
+        # Lazily created so constructing the engine without a Vosk model
+        # present never fails.
+        self._vosk_engine: VoskEngine | None = None
+        self._vosk_model_path = vosk_model_path
 
-    def transcribe(self, audio_path: str) -> str:
-        """
-        Transcribe the audio file using Whisper, with Vosk fallback.
-        """
-        if self.use_fallback and self.vosk_engine:
+    @property
+    def vosk_engine(self) -> VoskEngine | None:
+        """Vosk fallback engine, created on first use (None if unavailable)."""
+        if self._vosk_engine is None:
             try:
-                return self.vosk_engine.transcribe(audio_path)
+                self._vosk_engine = VoskEngine(self._vosk_model_path)
             except Exception as e:
-                print(f"Vosk fallback failed: {e}. Attempting primary engine.")
+                print(f"Warning: Vosk fallback unavailable: {e}")
+                return None
+        return self._vosk_engine
+
+    # -- frozen §5.1 contract ---------------------------------------------------
+
+    def transcribe(self, audio_bytes: bytes, sample_rate: int = 16000) -> TranscriptResult:
+        """Transcribe raw PCM16 mono audio bytes. Blocking call."""
+        if not audio_bytes:
+            return TranscriptResult(text="", confidence=0.0, language="en", duration_ms=0)
+
+        if self.use_fallback:
+            vosk = self.vosk_engine
+            if vosk is not None:
+                try:
+                    return vosk.transcribe(audio_bytes, sample_rate)
+                except Exception as e:
+                    print(f"Vosk fallback failed: {e}. Attempting primary engine.")
+
+        if self.whisper_model is None:
+            vosk = self.vosk_engine
+            if vosk is not None:
+                return vosk.transcribe(audio_bytes, sample_rate)
+            raise RuntimeError("No STT engine available (Whisper failed to load, no Vosk model).")
 
         try:
-            segments, _ = self.whisper_model.transcribe(audio_path, beam_size=5)
-            text = " ".join([segment.text for segment in segments])
-            return text.strip()
+            return self._transcribe_whisper(audio_bytes, sample_rate)
         except Exception as e:
             print(f"Primary STT failed ({e}), trying Vosk fallback...")
-            if self.vosk_engine:
-                return self.vosk_engine.transcribe(audio_path)
+            vosk = self.vosk_engine
+            if vosk is not None:
+                return vosk.transcribe(audio_bytes, sample_rate)
             raise RuntimeError("All STT engines failed.") from e
+
+    def transcribe_stream(self, audio_stream: Iterable[bytes]) -> TranscriptResult:
+        """Buffer a real-time chunk generator, then transcribe it in one pass."""
+        return self.transcribe(b"".join(audio_stream))
+
+    # -- helpers ----------------------------------------------------------------
+
+    def transcribe_file(self, audio_path: str | Path) -> TranscriptResult:
+        """Convenience helper: read an on-disk WAV file and transcribe it."""
+        with wave.open(str(audio_path), "rb") as wf:
+            pcm = wf.readframes(wf.getnframes())
+            return self.transcribe(pcm, wf.getframerate() or 16000)
+
+    def _transcribe_whisper(self, audio_bytes: bytes, sample_rate: int) -> TranscriptResult:
+        """Run faster-whisper over in-memory PCM16 audio (no temp files)."""
+        if self.whisper_model is None:  # guarded by caller; for type checkers
+            raise RuntimeError("Whisper model not loaded.")
+
+        # faster-whisper accepts a float32 numpy array directly, so feed it
+        # the decoded samples instead of a file path (av/file-decoding path
+        # only triggers for path/BytesIO inputs).
+        pcm_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
+        audio_float32 = pcm_int16.astype(np.float32) / 32768.0
+
+        segments, info = self.whisper_model.transcribe(audio_float32, beam_size=5)
+        text = " ".join(segment.text for segment in segments).strip()
+
+        # faster-whisper segment avg_logprob is a log-likelihood; map it to
+        # a 0-1 confidence. Each segment carries its own value.
+        segment_probs = [
+            float(np.exp(segment.avg_logprob)) for segment in segments if segment.avg_logprob
+        ]
+        confidence = sum(segment_probs) / len(segment_probs) if segment_probs else 0.0
+
+        duration_ms = int(len(pcm_int16) / sample_rate * 1000) if sample_rate else 0
+        language = getattr(info, "language", None) or "en"
+        return TranscriptResult(
+            text=text, confidence=confidence, language=language, duration_ms=duration_ms
+        )
+
+    @staticmethod
+    def _pcm_bytes_to_wav_bytes(pcm_bytes: bytes, sample_rate: int) -> bytes:
+        """Wrap raw PCM16 mono bytes in a WAV container (kept for callers)."""
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(pcm_bytes)
+        return buf.getvalue()

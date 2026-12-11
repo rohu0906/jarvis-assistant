@@ -31,6 +31,7 @@ classifiers = [
 dependencies = [
     # Voice pipeline
     "faster-whisper==1.0.3",          # STT primary (MIT)
+    "vosk==0.3.45",                   # STT fallback, low-resource (Apache-2.0)
     "openwakeword==0.6.0",            # Wake-word detection (Apache-2.0)
     "sounddevice==0.4.7",             # Audio capture/playback (MIT)
     "silero-vad==5.1.2",              # Voice activity detection (MIT)
