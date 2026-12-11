@@ -8,10 +8,10 @@ are replaced with fakes; only the public seam is exercised:
     transcribe_stream(audio_stream) -> TranscriptResult
 """
 
+import wave
 from dataclasses import is_dataclass
 
 import pytest
-import wave
 
 from jarvis.stt.base import STTEngine, TranscriptResult
 from jarvis.stt.stt_engine import STTEngine as WhisperSTTEngine
