@@ -66,9 +66,7 @@ class SecurityManager:
         self.audit_repo = AuditRepository(conn)
         self.policy = policy or SecurityPolicy()
 
-    def check_intent(
-        self, intent: ParsedIntent, command_id: int | None = None
-    ) -> tuple[bool, str]:
+    def check_intent(self, intent: ParsedIntent, command_id: int | None = None) -> tuple[bool, str]:
         """Validate if a ParsedIntent is safe to execute.
 
         Returns:
