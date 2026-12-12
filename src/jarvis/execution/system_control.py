@@ -12,21 +12,23 @@ Design notes:
   raising.
 - The actual platform syscall is an injected :data:`controller` so the unit
   tests never touch real audio drivers or the display. The default controller
-  uses only the stdlib: on Windows, ``ctypes`` calls into user32; elsewhere it
-  shells out to the appropriate CLI tool.
+  uses only the stdlib: on Windows, master volume / mute are adjusted by
+  pressing the media keys (``user32.keybd_event`` with KEYEVENTF_EXTENDEDKEY);
+  elsewhere it shells out to the appropriate CLI tool.
 """
 
 from __future__ import annotations
 
+import ctypes
 import shutil
 import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+
+from jarvis.parser.base import ParsedIntent
 
 from .base import CommandExecutor, ExecutionResult
-from jarvis.parser.base import ParsedIntent
 
 # A controller returns (ok: bool, detail: str) and performs no audio/display
 # I/O itself. Injected for testability.
@@ -47,37 +49,101 @@ class SystemControlAction:
 
 
 def _windows_controller(action: SystemControlAction) -> tuple[bool, str]:
-    """Windows implementation via ctypes (user32) and a brightness API."""
-    import ctypes
+    """Windows volume/brightness control via ctypes.
 
+    Volume / mute are adjusted by pressing the media-key virtual keys
+    (``user32.keybd_event`` + KEYEVENTF_EXTENDEDKEY, see
+    :func:`_set_windows_volume`) — stdlib-only, verified on the developer's
+    Windows 11 machine. Brightness is a no-op-safe acknowledgement in M2
+    (level-based control is pending M2 config).
+    """
     target = action.target.lower()
     act = action.action.lower()
 
     if target == "volume":
-        user32 = ctypes.windll.user32
-        # KEYEVENTF_* / VK_VOLUME_* virtual keys.
-        VK_VOLUME_UP, VK_VOLUME_DOWN, VK_VOLUME_MUTE = 0xAE, 0xAD, 0xAF
-        keymap = {
-            "up": VK_VOLUME_UP,
-            "louder": VK_VOLUME_UP,
-            "increase": VK_VOLUME_UP,
-            "down": VK_VOLUME_DOWN,
-            "quieter": VK_VOLUME_DOWN,
-            "decrease": VK_VOLUME_DOWN,
-            "mute": VK_VOLUME_MUTE,
-            "unmute": VK_VOLUME_MUTE,
-            "toggle": VK_VOLUME_MUTE,
-        }
-        vk = keymap.get(act)
-        if vk is None:
-            return False, f"unsupported volume action {act!r}"
-        KEY_DOWN, KEY_UP = 0x0, 0x2
-        user32.keybd_event(vk, 0, KEY_DOWN, 0)
-        user32.keybd_event(vk, 0, KEY_UP, 0)
-        return True, f"volume {act}"
+        return _set_windows_volume(act)
     if target == "brightness":
         return _set_windows_brightness(act)
     return False, f"target {target!r} not supported on this platform yet"
+
+
+# ---------------------------------------------------------------------------
+# Windows media-key volume control — see _set_windows_volume
+# ---------------------------------------------------------------------------
+#
+# Media keys are "extended" keys: user32.keybd_event must be called with
+# KEYEVENTF_EXTENDEDKEY or the event is not treated as a hardware media key.
+# This mechanism was verified empirically on the developer's Windows 11
+# machine: keybd_event + EXTENDEDKEY moved the master volume.
+#
+# Media-key virtual keys (WinUser.h):
+#   0xAD = VK_VOLUME_MUTE, 0xAE = VK_VOLUME_DOWN, 0xAF = VK_VOLUME_UP
+#
+# NOTE: "unmute"/"toggle" both send the mute key (a toggle) — reading the
+# current mute state would require the COM IAudioEndpointVolume API, which is
+# deferred. The detail string says "toggled" so a stale response can't be
+# mistaken for a guaranteed state.
+_VK_VOLUME_MUTE = 0xAD
+_VK_VOLUME_DOWN = 0xAE
+_VK_VOLUME_UP = 0xAF
+
+# Key-event flags.
+_KEYEVENTF_EXTENDEDKEY = 0x0001
+_KEYEVENTF_KEYUP = 0x0002
+
+
+def _send_windows_keypress(vk: int) -> tuple[bool, str]:
+    """Send one media-key press (down + up) via user32.keybd_event.
+
+    *vk* is a media-key virtual key code (0xAD/0xAE/0xAF). Both events carry
+    KEYEVENTF_EXTENDEDKEY, which is what makes Windows treat the key as a
+    hardware media key. Returns ``(True, detail)`` on dispatch.
+    """
+    user32 = ctypes.windll.user32
+    keybd = user32.keybd_event
+    keybd.argtypes = [
+        ctypes.c_uint8,  # bVk
+        ctypes.c_uint8,  # bScan
+        ctypes.c_ulong,  # dwFlags
+        ctypes.c_ulong,  # dwExtraInfo
+    ]
+    keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY, 0)
+    keybd(vk, 0, _KEYEVENTF_EXTENDEDKEY | _KEYEVENTF_KEYUP, 0)
+    return True, f"pressed media key VK 0x{vk:02X} (extended)"
+
+
+def _set_windows_volume(act: str) -> tuple[bool, str]:
+    """Adjust Windows master volume / mute by pressing the media keys.
+
+    Sends the media-key virtual keys (0xAF up, 0xAE down, 0xAD mute) via
+    ``user32.keybd_event`` with KEYEVENTF_EXTENDEDKEY — the mechanism
+    verified working on the developer's Windows 11 machine. Stdlib-only.
+    Windows applies its default per-step level change; the mute key toggles
+    mute state (used for mute/unmute/toggle).
+    """
+    vk_map = {
+        "up": _VK_VOLUME_UP,
+        "louder": _VK_VOLUME_UP,
+        "increase": _VK_VOLUME_UP,
+        "down": _VK_VOLUME_DOWN,
+        "quieter": _VK_VOLUME_DOWN,
+        "decrease": _VK_VOLUME_DOWN,
+        "mute": _VK_VOLUME_MUTE,
+        "unmute": _VK_VOLUME_MUTE,
+        "toggle": _VK_VOLUME_MUTE,
+    }
+    vk = vk_map.get(act)
+    if vk is None:
+        return False, f"unsupported volume action {act!r}"
+
+    ok, detail = _send_windows_keypress(vk)
+    if not ok:
+        return False, f"volume {act}: {detail}"
+
+    if vk is _VK_VOLUME_MUTE:
+        return True, f"volume mute toggled ({detail})"
+    label = "up" if vk is _VK_VOLUME_UP else "down"
+    return True, f"volume {label} via media key ({detail})"
 
 
 def _set_windows_brightness(act: str) -> tuple[bool, str]:
@@ -89,7 +155,7 @@ def _set_windows_brightness(act: str) -> tuple[bool, str]:
     import ctypes
 
     try:
-        user32 = ctypes.windll.user32
+        _ = ctypes.windll.user32
     except Exception as exc:  # pragma: no cover - non-Windows or missing API
         return False, f"SetBrightness unavailable: {exc}"
     # The API takes a 0..100 level; we don't read the current level in M2, so
@@ -127,10 +193,10 @@ def _posix_controller(action: SystemControlAction) -> tuple[bool, str]:
         step = {"up": "+10%", "louder": "+10%", "increase": "+10%", "down": "-10%", "quieter": "-10%", "decrease": "-10%"}.get(act)
         if step is None:
             return False, f"unsupported volume action {act!r}"
-        ok = _run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", step])
+        ok, detail = _run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", step])
         if not ok and shutil.which("amixer"):
             return _run(["amixer", "set", "Master", step])
-        return ok, "volume via pactl/amixer"
+        return ok, detail
 
     if target == "brightness":
         if sys.platform != "darwin" and shutil.which("brightnessctl"):
@@ -149,7 +215,7 @@ def _run(cmd: list[str]) -> tuple[bool, str]:
     try:
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         return True, f"ran {' '.join(cmd)}"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return False, str(exc)
 
 
@@ -188,7 +254,7 @@ class SystemControlExecutor(CommandExecutor):
         req = SystemControlAction(target=target or "volume", action=action or "toggle")
         try:
             ok, detail = self._controller(req)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return ExecutionResult(
                 success=False,
                 response_text="Something went wrong adjusting that.",

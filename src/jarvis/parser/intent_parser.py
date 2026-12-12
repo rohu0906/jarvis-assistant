@@ -313,8 +313,9 @@ class HybridIntentParser(IntentParser):
         if not target_l:
             return None, 0
 
+        fuzz: Any = None
         try:
-            from rapidfuzz import fuzz  # type: ignore[import-untyped]
+            from rapidfuzz import fuzz
         except Exception:  # pragma: no cover - rapidfuzz is a core dep
             fuzz = None
 
@@ -385,7 +386,7 @@ class HybridIntentParser(IntentParser):
             return self._nlp
         if self._nlp is None:
             try:
-                import spacy  # type: ignore[import-untyped]
+                import spacy
 
                 self._nlp = spacy.load(self._nlp_model_name)
                 logger.info("Loaded spaCy model: %s", self._nlp_model_name)

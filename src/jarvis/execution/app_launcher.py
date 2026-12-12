@@ -21,18 +21,19 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Callable, Mapping
+from typing import Any, TypeAlias
+
+from jarvis.parser.base import ParsedIntent
 
 from .base import CommandExecutor, ExecutionResult
-from jarvis.parser.base import ParsedIntent
 
 # An argv list. The first element is the program (resolved via PATH on POSIX,
 # or a known exe/.cmd on Windows); the rest are arguments.
 AppLaunchSpec = list[str]
 
 # opener signature: (argv: list[str]) -> None. Raises on failure.
-Opener = "Callable[[list[str]], None]"
+Opener: TypeAlias = "Callable[[list[str]], None]"
 
 
 def default_launch_map() -> dict[str, AppLaunchSpec]:
@@ -129,7 +130,7 @@ class AppLauncherExecutor(CommandExecutor):
 
         try:
             self._opener(argv)
-        except Exception as exc:  # noqa: BLE001 - report any spawn failure as a result
+        except Exception as exc:  # report any spawn failure as a result
             return ExecutionResult(
                 success=False,
                 response_text=f"I couldn't launch {app!r}.",

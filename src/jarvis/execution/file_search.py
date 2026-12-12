@@ -19,8 +19,9 @@ import os
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
-from .base import CommandExecutor, ExecutionResult
 from jarvis.parser.base import IntentType, ParsedIntent
+
+from .base import CommandExecutor, ExecutionResult
 
 # Default scope: the user's home. Kept conservative -- a full-disk walk is
 # slow and the search results feed straight into what Jarvis says out loud.

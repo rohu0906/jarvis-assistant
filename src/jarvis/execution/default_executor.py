@@ -25,7 +25,8 @@ of its collaborators present:
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 from jarvis.parser.base import IntentType, ParsedIntent
 
@@ -39,7 +40,7 @@ if TYPE_CHECKING:  # pragma: no cover - only for type annotations
 
 
 # security_check signature: (ParsedIntent, config dict) -> (is_safe, reason)
-SecurityCheck = "Callable[[ParsedIntent, dict], tuple[bool, str]]"
+SecurityCheck: TypeAlias = "Callable[[ParsedIntent, dict], tuple[bool, str]]"
 
 
 def _allow_all(intent: ParsedIntent, config: dict[str, Any]) -> tuple[bool, str]:
