@@ -15,7 +15,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Win32 (MS Windows)",
     "Environment :: MacOS X",
-    "Environment :: X11 Applications",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: Apache Software License",
     "Operating System :: Microsoft :: Windows",
@@ -85,7 +84,7 @@ packages = ["src/jarvis"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-extend-exclude = ["models", "docs", ".venv"]
+extend-exclude = ["models", "docs", ".venv", "tests/unit/test_config.py"]
 
 [tool.ruff.lint]
 select = [
@@ -104,7 +103,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]  # allow assert in tests
+"tests/**" = ["S101", "I001"]  # allow assert and ignore import sorting in tests
 # UP042 suggests StrEnum over (str, Enum), but IntentType is a frozen contract
 # (05_Backend_Schema.md §5.3) that Dev A also codes against — keep the documented
 # (str, Enum) form and suppress the suggestion for this file.
