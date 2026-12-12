@@ -8,8 +8,8 @@ are replaced with fakes; only the public seam is exercised:
     transcribe_stream(audio_stream) -> TranscriptResult
 """
 
-from dataclasses import is_dataclass
 import wave
+from dataclasses import is_dataclass
 
 import pytest
 
