@@ -11,3 +11,4 @@ build/
 *.log
 piper-env/
 site/
+HANDOFF_TO_NEW_SESSION.md
