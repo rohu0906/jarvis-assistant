@@ -105,6 +105,7 @@ def test_command_executor_is_abc():
         raise AssertionError("CommandExecutor should be abstract")
     except TypeError:
         pass
+
     # Subclass implementing both methods is instantiable.
     class Concrete(CommandExecutor):
         def can_handle(self, intent):
@@ -452,6 +453,152 @@ def test_orchestrator_no_repos_does_not_crash():
     print("  orchestrator_no_repos_does_not_crash passed")
 
 
+def test_orchestrator_security_adapter_integration():
+    """Integration test: SecurityManager + adapter blocks dangerous intent and writes audit."""
+    import sqlite3
+    from jarvis.db.schema import SCHEMA_SQL
+    from jarvis.db.repositories import CommandRepository, AuditRepository
+    from jarvis.security.security_manager import SecurityManager
+    from jarvis.execution.security_adapter import make_security_check
+
+    # Setup in-memory DB
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA_SQL)
+
+    # Create SecurityManager and adapter
+    security_mgr = SecurityManager(conn)
+    security_check = make_security_check(security_mgr)
+
+    # Create executor with security and DB repos
+    cmd_repo = CommandRepository(conn)
+    audit_repo = AuditRepository(conn)
+
+    orch = DefaultCommandExecutor(
+        security_check=security_check,
+        command_repo=cmd_repo,
+        audit_repo=audit_repo,
+        record=True,
+    )
+
+    # Test: blocked dangerous pattern (rm -rf /)
+    intent = ParsedIntent(IntentType.LLM_QUERY, {}, raw_text="rm -rf /", source="regex")
+    result = orch.execute(intent)
+
+    assert result.success is False
+    assert "not something i can do" in result.response_text.lower()
+
+    # Verify command record
+    commands = conn.execute("SELECT * FROM commands").fetchall()
+    assert len(commands) == 1
+    assert commands[0]["success"] == 0  # False
+
+    # Verify audit log: SecurityManager writes INTENT_CHECK, executor writes post-execution
+    # This is the double-audit issue noted in the handoff - we expect 2 rows
+    audit_rows = conn.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+    assert len(audit_rows) == 2
+
+    # First: SecurityManager pre-check
+    assert audit_rows[0]["action"] == "INTENT_CHECK_LLM_QUERY"
+    assert audit_rows[0]["blocked"] == 1
+    assert audit_rows[0]["risk_level"] == "HIGH"
+    assert audit_rows[0]["command_id"] is None  # command_id not known yet
+
+    # Second: executor post-execution
+    assert audit_rows[1]["action"] == "LLM_QUERY"
+    assert audit_rows[1]["blocked"] == 1
+    assert audit_rows[1]["risk_level"] == "HIGH"
+    assert audit_rows[1]["command_id"] == 1
+
+    print("  orchestrator_security_adapter_integration passed")
+
+
+def test_orchestrator_system_ctrl_shutdown_vs_restart_consistency():
+    """SYSTEM_CTRL shutdown is blocked by pattern, restart/sleep/lock are allowed (MEDIUM).
+
+    This is the inconsistency noted in the handoff - flag to Dev A.
+    """
+    import sqlite3
+    from jarvis.db.schema import SCHEMA_SQL
+    from jarvis.db.repositories import CommandRepository, AuditRepository
+    from jarvis.security.security_manager import SecurityManager
+    from jarvis.execution.security_adapter import make_security_check
+
+    # Setup in-memory DB
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA_SQL)
+
+    # Create SecurityManager and adapter
+    security_mgr = SecurityManager(conn)
+    security_check = make_security_check(security_mgr)
+
+    # Create executor with security and DB repos
+    cmd_repo = CommandRepository(conn)
+    audit_repo = AuditRepository(conn)
+
+    orch = DefaultCommandExecutor(
+        security_check=security_check,
+        command_repo=cmd_repo,
+        audit_repo=audit_repo,
+        record=True,
+    )
+
+    def get_audit_count():
+        return len(conn.execute("SELECT * FROM audit_log").fetchall())
+
+    # Test shutdown - blocked by "shutdown" pattern
+    intent = ParsedIntent(
+        IntentType.SYSTEM_CTRL,
+        {"target": "pc", "action": "shutdown"},
+        raw_text="shutdown",
+        source="regex",
+    )
+    result = orch.execute(intent)
+    assert result.success is False
+    assert "not something i can do" in result.response_text.lower()
+    audits = conn.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+    assert audits[-2]["blocked"] == 1  # SecurityManager pre-check
+    assert audits[-2]["risk_level"] == "HIGH"
+
+    # Test restart - allowed as MEDIUM (no "restart" in blocked_patterns)
+    # Note: this will fail execution because "pc" target not supported, but security passes
+    intent = ParsedIntent(
+        IntentType.SYSTEM_CTRL,
+        {"target": "pc", "action": "restart"},
+        raw_text="restart",
+        source="regex",
+    )
+    result = orch.execute(intent)
+    # Security passes (MEDIUM), execution fails (unsupported target)
+    audits = conn.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+    assert audits[-2]["blocked"] == 0  # SecurityManager pre-check
+    assert audits[-2]["risk_level"] == "MEDIUM"
+
+    # Test sleep - allowed as MEDIUM
+    intent = ParsedIntent(
+        IntentType.SYSTEM_CTRL,
+        {"target": "pc", "action": "sleep"},
+        raw_text="sleep",
+        source="regex",
+    )
+    result = orch.execute(intent)
+    audits = conn.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+    assert audits[-2]["blocked"] == 0
+    assert audits[-2]["risk_level"] == "MEDIUM"
+
+    # Test lock - allowed as MEDIUM
+    intent = ParsedIntent(
+        IntentType.SYSTEM_CTRL, {"target": "pc", "action": "lock"}, raw_text="lock", source="regex"
+    )
+    result = orch.execute(intent)
+    audits = conn.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+    assert audits[-2]["blocked"] == 0
+    assert audits[-2]["risk_level"] == "MEDIUM"
+
+    print("  orchestrator_system_ctrl_shutdown_vs_restart_consistency passed")
+
+
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
@@ -487,6 +634,8 @@ def main():
         test_orchestrator_blocked_intent_logs_blocked,
         test_orchestrator_record_false_skips_db,
         test_orchestrator_no_repos_does_not_crash,
+        test_orchestrator_security_adapter_integration,
+        test_orchestrator_system_ctrl_shutdown_vs_restart_consistency,
     ]
     for t in tests:
         t()
