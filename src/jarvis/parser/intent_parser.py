@@ -54,6 +54,18 @@ class Rule:
     entity_map: Mapping[str, str] = field(default_factory=dict)
 
 
+# The OPEN_APP verb rule captures everything after the verb, so a spoken
+# article leaks into the entity ("open the terminal" -> "the terminal").
+# Strip a single leading article so the fuzzy registry resolves the real
+# app name (the launch maps key on "terminal", not "the terminal").
+_LEADING_ARTICLE_RE = re.compile(r"^(?:the|a|an)\s+", re.IGNORECASE)
+
+
+def _strip_leading_article(target: str) -> str:
+    """Drop one leading article ('the'/'a'/'an') from an app target."""
+    return _LEADING_ARTICLE_RE.sub("", target, count=1).strip()
+
+
 # ---------------------------------------------------------------------------
 # Default rules (kept module-level so they are compiled once)
 # ---------------------------------------------------------------------------
@@ -259,8 +271,15 @@ class HybridIntentParser(IntentParser):
             entities: dict[str, str] = {}
             for group_name, entity_key in rule.entity_map.items():
                 value = m.group(group_name)
-                if value is not None:
-                    entities[entity_key] = value.strip()
+                if value is None:
+                    continue
+                value = value.strip()
+                # App targets leak a spoken article ("open the terminal" ->
+                # "the terminal"); strip it so the fuzzy registry and the
+                # execution launch-maps (keyed on "terminal") resolve it.
+                if entity_key == "app":
+                    value = _strip_leading_article(value)
+                entities[entity_key] = value
 
             base.intent = rule.intent
             base.entities = entities
@@ -309,7 +328,7 @@ class HybridIntentParser(IntentParser):
         Uses rapidfuzz's ``WRatio`` when available and falls back to
         ``difflib`` (scaled to a 0-100 range) otherwise.
         """
-        target_l = target.lower().strip()
+        target_l = _strip_leading_article(target).lower()
         if not target_l:
             return None, 0
 

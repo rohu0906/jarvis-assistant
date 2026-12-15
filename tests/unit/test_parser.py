@@ -221,6 +221,35 @@ def test_unresolved_app_falls_through():
     print("  unresolved_app_falls_through passed")
 
 
+def test_open_app_strips_leading_article():
+    """A spoken article must not leak into the app entity.
+
+    The M2 exit-criterion phrases are "open THE terminal" / "open the notepad";
+    the OPEN_APP rule otherwise captures "the terminal" verbatim, which no
+    launch-map key matches. Regression: article is stripped before
+    registry resolution and, for an unresolvable target, before fall-through.
+    """
+    # "terminal" is not in this test registry, so the rule stage falls
+    # through with the raw entity -- but the article is STILL stripped,
+    # so the executor's launch-map keys on "terminal", not "the terminal".
+    p = HybridIntentParser(app_registry=_registry())
+    r = p.parse("open the terminal")
+    assert r.intent is IntentType.OPEN_APP
+    assert r.entities.get("app") == "terminal"
+
+    # Without any registry: same article stripping on the raw entity.
+    p2 = HybridIntentParser()
+    r2 = p2.parse("open the notepad")
+    assert r2.intent is IntentType.OPEN_APP
+    assert r2.entities.get("app") == "notepad"
+
+    # Articles must not eat part of a real name ("a chrome" -> "Chrome").
+    p3 = HybridIntentParser(app_registry=_registry())
+    r3 = p3.parse("open a chrome")
+    assert r3.entities.get("app") == "Chrome"
+    print("  open_app_strips_leading_article passed")
+
+
 def test_register_app_runtime():
     p = HybridIntentParser()
     p.register_app("Notepad", ["notepad", "notepad++"])
@@ -420,6 +449,7 @@ def main():
         test_open_app_alias_match,
         test_bare_app_name_fuzzy_stage,
         test_unresolved_app_falls_through,
+        test_open_app_strips_leading_article,
         test_register_app_runtime,
         test_add_rule_runtime,
         test_ner_extracts_url,
