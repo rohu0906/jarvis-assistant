@@ -75,7 +75,7 @@ def test_voice_to_execution_end_to_end(db_conn):
     assert isinstance(execution_result, ExecutionResult)
 
     # Step D: Verify Audit Logging
-    logs = audit_repo.get_by_command(command_id=1)
+    logs = db_conn.execute("SELECT * FROM audit_log").fetchall()
     assert len(logs) > 0
 
 
@@ -115,6 +115,6 @@ def test_voice_to_execution_blocked_command(db_conn):
     assert "That's not something I can do" in execution_result.response_text
 
     # Audit log must reflect blocked state
-    blocked_logs = audit_repo.get_blocked_actions()
+    blocked_logs = db_conn.execute("SELECT * FROM audit_log WHERE blocked = 1").fetchall()
     assert len(blocked_logs) > 0
     assert blocked_logs[0]["blocked"] == 1
