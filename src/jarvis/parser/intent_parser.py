@@ -60,6 +60,20 @@ class Rule:
 # app name (the launch maps key on "terminal", not "the terminal").
 _LEADING_ARTICLE_RE = re.compile(r"^(?:the|a|an)\s+", re.IGNORECASE)
 
+# Verbs that imply an action when no explicit action word is spoken
+# ("raise the volume" -> up, "mute the volume" -> mute).
+_VERB_ACTION_MAP = {
+    "turn": None,  # turn needs an explicit action (turn up / down / mute)
+    "raise": "up",
+    "increase": "up",
+    "set": None,  # set needs an explicit value/action
+    "make": None,
+    "get": None,
+    "mute": "mute",
+    "lower": "down",
+    "decrease": "down",
+}
+
 
 def _strip_leading_article(target: str) -> str:
     """Drop one leading article ('the'/'a'/'an') from an app target."""
@@ -78,19 +92,25 @@ def _default_rules() -> list[Rule]:
     :meth:`HybridIntentParser.add_rule`."""
     return [
         # --- System control ------------------------------------------------
+        # Accepts verb-first ("turn the volume up"), action-first
+        # ("increase volume", "turn up volume"), and bare ("volume up") phrasings.
         Rule(
             IntentType.SYSTEM_CTRL,
             re.compile(
                 r"^(?:please\s+)?"
-                r"(?:turn\s+|set\s+|make\s+|get\s+|mute\s+)?"
-                r"(?:(?:the|my|your|it)\s+)?"
+                r"(?P<verb>turn|set|make|get|mute|raise|lower|increase|decrease)?"
+                r"\s*"
+                r"(?P<action_pre>up|down|louder|quieter|toggle|muted?|on|off)?"
+                r"\s*(?:(?:the|my|your|it)\s+)?"
                 r"(?P<target>volume|brightness|screen|wifi|wi-fi|bluetooth|music|pc)\s*"
                 r"(?:(?:the|my|your|it)\s+)?"
-                r"(?P<action>up|down|muted?|on|off|increase|decrease|toggle|louder|quieter)?"
+                r"(?P<action_post>up|down|louder|quieter|on|off|muted?|toggle)?"
                 r"\s*$",
                 _C,
             ),
-            {"target": "target", "action": "action"},
+            # Both action groups map to "action": the post-target one wins when
+            # both are present (dict order: pre is written first, post overwrites).
+            {"target": "target", "action_pre": "action", "action_post": "action"},
         ),
         Rule(
             IntentType.SYSTEM_CTRL,
@@ -285,6 +305,17 @@ class HybridIntentParser(IntentParser):
             base.entities = entities
             base.source = "regex"
             base.confidence = 0.95
+
+            # A bare "raise the volume" / "mute the volume" carries the meaning
+            # in the verb, not an explicit action word — infer it.
+            if rule.intent is IntentType.SYSTEM_CTRL and not entities.get("action"):
+                try:
+                    verb = (m.group("verb") or "").lower()
+                except IndexError:  # other SYSTEM_CTRL rules have no "verb" group
+                    verb = ""
+                inferred = _VERB_ACTION_MAP.get(verb)
+                if inferred is not None:
+                    entities["action"] = inferred
 
             # Resolve the raw app target to a canonical registry name.
             if rule.intent is IntentType.OPEN_APP and entities.get("app"):

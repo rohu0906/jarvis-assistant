@@ -19,6 +19,7 @@ Design notes:
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
@@ -44,6 +45,9 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
     to *their* machines' commands.
     """
     if sys.platform.startswith("win"):
+        # "terminal" prefers Windows Terminal (`wt`) when it is on PATH;
+        # otherwise falls back to the always-present cmd.exe.
+        terminal = ["wt"] if shutil.which("wt") else ["cmd"]
         return {
             "notepad": ["notepad"],
             "calculator": ["calc"],
@@ -54,7 +58,7 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
             "powershell": ["powershell"],
             "vs code": ["code"],
             "code": ["code"],
-            "terminal": ["wt"],
+            "terminal": terminal,
         }
     if sys.platform == "darwin":
         return {
