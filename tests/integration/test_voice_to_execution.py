@@ -261,6 +261,67 @@ def test_safe_transcript_writes_safe_audit_row():
     print("  safe_transcript_writes_safe_audit_row passed")
 
 
+def test_real_db_repos_record_command_and_double_audit():
+    """The full DB path (real CommandRepository + AuditRepository, record=True)
+    writes one commands row and — today's intended behavior — TWO audit rows
+    per command: the SecurityManager pre-check (INTENT_CHECK_*) plus the
+    executor's post-execution row. Pinned here as an open question for Dev A
+    (double audit row, per the security handoff notes).
+
+    Coverage merged from the retired test_voice_execution.py (Dev A).
+    """
+    from jarvis.db.repositories import AuditRepository, CommandRepository
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA_SQL)
+
+    security = SecurityManager(conn)
+    opener = RecordingOpener()
+    controller = RecordingController()
+    launch_map = {"notepad": ["notepad"]}
+
+    executor = DefaultCommandExecutor(
+        handlers=[
+            AppLauncherExecutor(launch_map=launch_map, opener=opener),
+            SystemControlExecutor(controller=controller),
+        ],
+        security_check=make_security_check(security),
+        command_repo=CommandRepository(conn),
+        audit_repo=AuditRepository(conn),
+        session_id="integration-test",
+        record=True,
+    )
+
+    stt = FakeSTTEngine("open notepad")
+    audio, rate = mock_audio_pcm()
+    intent = HybridIntentParser().parse(stt.transcribe(audio, rate).text)
+    result = executor.execute(intent)
+
+    assert result.success is True
+    assert opener.calls == [["notepad"]]
+
+    # One commands row, stamped with the right session/transcript/outcome.
+    commands = conn.execute("SELECT * FROM commands").fetchall()
+    assert len(commands) == 1
+    assert commands[0]["session_id"] == "integration-test"
+    assert commands[0]["transcript"] == "open notepad"
+    assert commands[0]["intent"] == "OPEN_APP"
+    assert commands[0]["success"] == 1
+
+    # Two audit rows: pre-check (no command_id yet) + post-execution (linked).
+    audits = conn.execute(
+        "SELECT command_id, action, blocked, risk_level FROM audit_log ORDER BY id"
+    ).fetchall()
+    assert len(audits) == 2
+    assert audits[0]["action"].startswith("INTENT_CHECK_")
+    assert audits[0]["command_id"] is None
+    assert audits[0]["blocked"] == 0
+    assert audits[1]["command_id"] == commands[0]["id"]
+    assert audits[1]["blocked"] == 0
+    print("  real_db_repos_record_command_and_double_audit passed")
+
+
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
@@ -273,6 +334,7 @@ def main() -> int:
         test_system_ctrl_runs_full_pipeline,
         test_blocked_transcript_short_circuits_handler,
         test_safe_transcript_writes_safe_audit_row,
+        test_real_db_repos_record_command_and_double_audit,
     ]
     for t in tests:
         t()
