@@ -6,7 +6,7 @@ Answers free-form ``LLM_QUERY`` intents against a local ``llama-server``
 stdlib-only, injectable HTTP client.
 """
 
-from .llama_client import LLMConfig, LLMError, LlamaClient
+from .llama_client import LlamaClient, LLMConfig, LLMError
 
 __all__ = [
     "LLMConfig",

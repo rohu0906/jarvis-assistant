@@ -174,7 +174,14 @@ def _posix_controller(action: SystemControlAction) -> tuple[bool, str]:
     if target == "volume":
         if sys.platform == "darwin":
             # osascript 'output volume' is the standard tool on macOS.
-            delta = {"up": 5, "louder": 5, "increase": 5, "down": -5, "quieter": -5, "decrease": -5}.get(act)
+            delta = {
+                "up": 5,
+                "louder": 5,
+                "increase": 5,
+                "down": -5,
+                "quieter": -5,
+                "decrease": -5,
+            }.get(act)
             if act in ("mute", "unmute", "toggle"):
                 key = "muted" if act in ("mute", "toggle") else "unmuted"
                 return _run(["osascript", "-e", f"set volume {key}"])
@@ -190,7 +197,14 @@ def _posix_controller(action: SystemControlAction) -> tuple[bool, str]:
         # Linux: pulseaudio (pactl) preferred, alsa (amixer) fallback.
         if act in ("mute", "toggle"):
             return _run(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "1" if act == "mute" else "0"])
-        step = {"up": "+10%", "louder": "+10%", "increase": "+10%", "down": "-10%", "quieter": "-10%", "decrease": "-10%"}.get(act)
+        step = {
+            "up": "+10%",
+            "louder": "+10%",
+            "increase": "+10%",
+            "down": "-10%",
+            "quieter": "-10%",
+            "decrease": "-10%",
+        }.get(act)
         if step is None:
             return False, f"unsupported volume action {act!r}"
         ok, detail = _run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", step])
@@ -200,7 +214,14 @@ def _posix_controller(action: SystemControlAction) -> tuple[bool, str]:
 
     if target == "brightness":
         if sys.platform != "darwin" and shutil.which("brightnessctl"):
-            step = {"up": "10", "louder": "10", "increase": "10", "down": "-10", "quieter": "-10", "decrease": "-10"}.get(act)
+            step = {
+                "up": "10",
+                "louder": "10",
+                "increase": "10",
+                "down": "-10",
+                "quieter": "-10",
+                "decrease": "-10",
+            }.get(act)
             if step is None:
                 return False, f"unsupported brightness action {act!r}"
             return _run(["brightnessctl", "set", step])

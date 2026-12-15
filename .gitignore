@@ -12,3 +12,6 @@ build/
 piper-env/
 site/
 HANDOFF_TO_NEW_SESSION.md
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/

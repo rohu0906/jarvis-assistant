@@ -22,8 +22,9 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 # The llama.cpp / OpenAI-compatible endpoints we talk to.
 _HEALTH_PATH = "/health"
@@ -100,7 +101,9 @@ class LlamaClient:
     # ------------------------------------------------------------------
 
     @classmethod
-    def from_config(cls, config: Mapping[str, Any], transport: Transport | None = None) -> LlamaClient:
+    def from_config(
+        cls, config: Mapping[str, Any], transport: Transport | None = None
+    ) -> LlamaClient:
         """Build a client from the ``llm`` section of a Jarvis config dict.
 
         Args:
@@ -141,7 +144,7 @@ class LlamaClient:
             return False
         try:
             status, text = self._transport(self._url(_HEALTH_PATH), None, self._health_timeout)
-        except Exception:  # noqa: BLE001 - any network failure means "not up"
+        except Exception:  # - any network failure means "not up"
             return False
         return status == 200 and "ok" in text.lower()
 

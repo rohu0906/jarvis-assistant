@@ -103,7 +103,9 @@ class AppLauncherExecutor(CommandExecutor):
             opener: Callable ``argv -> None`` that performs the launch.
                 Defaults to a detached :func:`subprocess.Popen`.
         """
-        self._launch_map = {k.lower(): list(v) for k, v in (launch_map or default_launch_map()).items()}
+        self._launch_map = {
+            k.lower(): list(v) for k, v in (launch_map or default_launch_map()).items()
+        }
         self._opener = opener or _default_opener
 
     def can_handle(self, intent: ParsedIntent) -> bool:

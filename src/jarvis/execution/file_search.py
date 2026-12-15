@@ -61,7 +61,9 @@ class FileSearchExecutor(CommandExecutor):
                 :func:`_default_walk`.
             limit: Maximum number of matches to report.
         """
-        self._roots = [Path(r).expanduser() for r in (roots if roots is not None else default_roots())]
+        self._roots = [
+            Path(r).expanduser() for r in (roots if roots is not None else default_roots())
+        ]
         self._walk = walk or _default_walk
         self._limit = limit
 
