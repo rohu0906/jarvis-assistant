@@ -324,8 +324,10 @@ def main_execute() -> int:
                     break
                 continue
 
-            if transcript.strip().lower() in ("stop", "quit", "exit"):
-                print("  'stop' heard; done.")
+            # strip trailing punctuation so "stop!" / "stop." / "stop?" all work
+            clean = transcript.strip().lower().rstrip("!?.")
+            if clean in ("stop", "quit", "exit"):
+                print(f"  '{clean}' heard; done.")
                 break
 
             intent = parser.parse(transcript)
