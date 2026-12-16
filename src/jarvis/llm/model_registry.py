@@ -196,9 +196,7 @@ class ModelRegistry:
         Prefers the active model's path; falls back to the legacy
         ``default`` entry's path, then ``None``.
         """
-        spec = self._models.get(self._active) or self._models.get(
-            LEGACY_MODEL_NAME
-        )
+        spec = self._models.get(self._active) or self._models.get(LEGACY_MODEL_NAME)
         return spec.path if spec is not None else None
 
     # ------------------------------------------------------------------

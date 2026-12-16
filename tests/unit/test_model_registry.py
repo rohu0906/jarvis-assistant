@@ -18,7 +18,11 @@ from jarvis.llm.model_registry import ModelRegistry, ModelSpec, UnknownModelErro
 
 def test_from_config_legacy_single_model():
     """Old-style config (model_path, no models/) → one 'default' entry."""
-    cfg = {"enabled": True, "model_path": "~/.jarvis/models/phi-3-mini-q4_k_m.gguf", "context_length": 2048}
+    cfg = {
+        "enabled": True,
+        "model_path": "~/.jarvis/models/phi-3-mini-q4_k_m.gguf",
+        "context_length": 2048,
+    }
     reg = ModelRegistry.from_config(cfg)
 
     assert reg.names() == [LEGACY_MODEL_NAME]
@@ -35,8 +39,15 @@ def test_from_config_multi_model():
         "enabled": True,
         "server_port": 8080,
         "models": {
-            "phi-3-mini": {"path": "~/.jarvis/models/phi-3-mini-q4_k_m.gguf", "context_length": 2048},
-            "llama-3-8b": {"path": "~/.jarvis/models/llama-3-8b.q4_k_m.gguf", "context_length": 4096, "temperature": 0.5},
+            "phi-3-mini": {
+                "path": "~/.jarvis/models/phi-3-mini-q4_k_m.gguf",
+                "context_length": 2048,
+            },
+            "llama-3-8b": {
+                "path": "~/.jarvis/models/llama-3-8b.q4_k_m.gguf",
+                "context_length": 4096,
+                "temperature": 0.5,
+            },
         },
         "active_model": "llama-3-8b",
     }
@@ -74,7 +85,11 @@ def test_switch_and_on_switch():
     def callback(spec: ModelSpec):
         notified.append(spec.name)
 
-    reg = ModelRegistry({"a": ModelSpec(name="a", path="a.gguf"), "b": ModelSpec(name="b", path="b.gguf")}, "a", on_switch=callback)
+    reg = ModelRegistry(
+        {"a": ModelSpec(name="a", path="a.gguf"), "b": ModelSpec(name="b", path="b.gguf")},
+        "a",
+        on_switch=callback,
+    )
     spec = reg.switch("b")
     assert spec.name == "b"
     assert reg.active_name == "b"

@@ -46,9 +46,10 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
     """
     if sys.platform.startswith("win"):
         # "terminal" prefers Windows Terminal (`wt`) when it is on PATH;
-        # otherwise fall back to cmd.exe. ``/k`` keeps the prompt open (a bare
-        # ``cmd`` with DEVNULL stdio starts and exits instantly -> no window).
-        terminal = ["wt"] if shutil.which("wt") else ["cmd", "/k"]
+        # otherwise fall back to PowerShell. ``cmd /k`` with detached stdio
+        # starts and exits instantly (no visible window). PowerShell reliably
+        # shows a visible window even with DEVNULL stdio.
+        terminal = ["wt"] if shutil.which("wt") else ["powershell"]
         return {
             "notepad": ["notepad"],
             "calculator": ["calc"],
@@ -94,9 +95,8 @@ def _default_opener(argv: list[str]) -> None:
         # pop a window; CREATE_NEW_PROCESS_GROUP keeps the child from
         # terminating Jarvis with us (Ctrl+C isolation). GUI apps (notepad,
         # explorer) ignore the console flag harmlessly.
-        popen_kwargs["creationflags"] = (
-            getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
-            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
     subprocess.Popen(argv, **popen_kwargs)
 
