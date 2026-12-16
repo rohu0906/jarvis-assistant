@@ -46,8 +46,9 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
     """
     if sys.platform.startswith("win"):
         # "terminal" prefers Windows Terminal (`wt`) when it is on PATH;
-        # otherwise falls back to the always-present cmd.exe.
-        terminal = ["wt"] if shutil.which("wt") else ["cmd"]
+        # otherwise fall back to cmd.exe. ``/k`` keeps the prompt open (a bare
+        # ``cmd`` with DEVNULL stdio starts and exits instantly -> no window).
+        terminal = ["wt"] if shutil.which("wt") else ["cmd", "/k"]
         return {
             "notepad": ["notepad"],
             "calculator": ["calc"],
