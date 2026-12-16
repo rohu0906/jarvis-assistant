@@ -237,6 +237,10 @@ class HybridIntentParser(IntentParser):
         ``UNKNOWN`` intent rather than raising.
         """
         text = (transcript or "").strip()
+        # Whisper routinely appends a terminal period ("increase volume.");
+        # the rule regexes are anchored, so drop trailing punctuation from
+        # the match text (raw_text keeps the original string).
+        text = text.rstrip(".,!?;:")
         if not text:
             return ParsedIntent(
                 intent=IntentType.UNKNOWN, raw_text=transcript or "", confidence=0.0

@@ -182,6 +182,19 @@ def parse_args() -> argparse.Namespace:
         help="Speak 'You said: <transcript>' instead of a fixed response.",
     )
     parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="M2 exit-criteria mode: feed the transcript through the real "
+        "intent parser + execution engine and speak the result "
+        "(instead of a static response).",
+    )
+    parser.add_argument(
+        "--repeat",
+        action="store_true",
+        help="With --execute: keep listening for more commands until "
+        "you say 'stop' or Ctrl+C.",
+    )
+    parser.add_argument(
         "--fixed",
         default="Jarvis is online. The voice pipeline round-trip is complete.",
         help="Static response text to speak when --echo is not set.",
@@ -245,5 +258,80 @@ def main() -> int:
     return 0
 
 
+def main_execute() -> int:
+    """M2 exit-criteria mode: wake -> record -> STT -> parser -> executor -> TTS.
+
+    Instead of a static response, the transcript is fed through the real
+    HybridIntentParser + DefaultCommandExecutor (real security gate, real
+    app-launch / volume / file-search handlers) and the spoken response is
+    the executor's result text. With --repeat, loops until 'stop' is
+    transcribed or Ctrl+C.
+    """
+    args = parse_args()
+    import sqlite3
+
+    from jarvis.db.schema import SCHEMA_SQL
+    from jarvis.execution.default_executor import DefaultCommandExecutor
+    from jarvis.execution.security_adapter import make_security_check
+    from jarvis.parser.intent_parser import HybridIntentParser
+    from jarvis.security.security_manager import SecurityManager
+
+    print("Loading wake-word detector...")
+    detector = WakeWordDetector(threshold=0.35)
+
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript(SCHEMA_SQL)
+    security = SecurityManager(conn)
+    executor = DefaultCommandExecutor(
+        security_check=make_security_check(security), record=False
+    )
+    parser = HybridIntentParser()
+    tts = PiperTTSEngine(args.piper)
+    stt = STTEngine(model_size=args.model, use_fallback=False)
+
+    round_no = 0
+    try:
+        while True:
+            round_no += 1
+            print(f"\n--- Round {round_no} ---")
+
+            if not args.skip_wake:
+                fired = wait_for_wake(detector, args.device, args.wake_timeout)
+                if not fired:
+                    print("  No wake word heard; stopping.")
+                    break
+
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                wav_path = Path(tmp.name)
+            record_command(args.device, args.record_seconds, wav_path)
+
+            result = stt.transcribe_file(wav_path)
+            transcript = result.text
+            print(f"  Transcript: {transcript!r}")
+            wav_path.unlink(missing_ok=True)
+
+            if transcript.strip().lower() in ("stop", "stop", "quit", "exit"):
+                print("  'stop' heard; done.")
+                break
+
+            intent = parser.parse(transcript)
+            exec_result = executor.execute(intent)
+            print(
+                f"  Parsed:  {intent.intent.value} {intent.entities} "
+                f"(src={intent.source}, conf={intent.confidence})"
+            )
+            print(f"  Result:  ok={exec_result.success} :: {exec_result.response_text}")
+            tts.speak(exec_result.response_text)
+            print("  Spoken.")
+
+            if not args.repeat:
+                break
+    except KeyboardInterrupt:
+        print("\nInterrupted; done.")
+    print(f"\nM2 exit-criteria check complete ({round_no} round(s)).")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main_execute() if "--execute" in sys.argv else main())

@@ -27,6 +27,7 @@ class STTEngine(BaseSTTEngine):
         device: str = "cpu",
         use_fallback: bool = False,
         vosk_model_path: str = "models/vosk-model-small-en-us-0.15",
+        language: str | None = "en",
     ):
         """
         Initialize the Whisper model, optionally with Vosk fallback enabled.
@@ -34,8 +35,14 @@ class STTEngine(BaseSTTEngine):
         ``use_fallback=True`` makes Vosk the primary engine (low-resource
         mode). ``use_fallback=False`` tries Whisper first and only falls
         back to Vosk if Whisper fails *and* a Vosk model is available.
+
+        ``language`` pins the transcription language. Tiny models auto-detect
+        badly on short/noisy clips (they have hallucinated Turkish/Korean
+        out of English audio). Default ``"en"``; pass ``None`` to let
+        whisper auto-detect.
         """
         self.use_fallback = use_fallback
+        self.language = language
         self.whisper_model: WhisperModel | None = None
         try:
             self.whisper_model = WhisperModel(model_size, device=device, compute_type="int8")
@@ -112,7 +119,13 @@ class STTEngine(BaseSTTEngine):
         pcm_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
         audio_float32 = pcm_int16.astype(np.float32) / 32768.0
 
-        segments, info = self.whisper_model.transcribe(audio_float32, beam_size=5)
+        # Pin the language (default "en"). Tiny models auto-detecting on
+        # short clips produces cross-language hallucinations.
+        transcribe_kwargs: dict[str, object] = {"beam_size": 5}
+        if self.language is not None:
+            transcribe_kwargs["language"] = self.language
+
+        segments, info = self.whisper_model.transcribe(audio_float32, **transcribe_kwargs)  # type: ignore[call-arg]
         text = " ".join(segment.text for segment in segments).strip()
 
         # faster-whisper segment avg_logprob is a log-likelihood; map it to
