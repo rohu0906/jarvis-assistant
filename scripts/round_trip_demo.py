@@ -161,6 +161,13 @@ def parse_args() -> argparse.Namespace:
         help="Seconds to listen for the wake word (default: 15).",
     )
     parser.add_argument(
+        "--wake-threshold",
+        type=float,
+        default=0.35,
+        help="Score the wake word must reach to fire (default: 0.35). "
+        "Lower it (e.g. 0.25) if 'Hey Jarvis' is clearly heard but does not trigger.",
+    )
+    parser.add_argument(
         "--record-seconds",
         type=float,
         default=3.0,
@@ -207,7 +214,7 @@ def main() -> int:
     total = 4 if args.skip_wake else 5
 
     print("Loading wake-word detector...")
-    detector = WakeWordDetector(threshold=0.35)
+    detector = WakeWordDetector(threshold=args.wake_threshold)
 
     step = 1
     if not args.skip_wake:
@@ -277,7 +284,7 @@ def main_execute() -> int:
     from jarvis.security.security_manager import SecurityManager
 
     print("Loading wake-word detector...")
-    detector = WakeWordDetector(threshold=0.35)
+    detector = WakeWordDetector(threshold=args.wake_threshold)
 
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
