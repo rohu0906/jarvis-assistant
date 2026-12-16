@@ -88,8 +88,16 @@ def _default_opener(argv: list[str]) -> None:
     )
     if os.name == "posix":
         popen_kwargs["start_new_session"] = True
-    else:  # Windows: do not inherit the controlling console / terminate with us
-        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:  # Windows: console apps (cmd, powershell) must get their OWN
+        # console window, or they attach to the parent console and never
+        # become visible. CREATE_NEW_CONSOLE makes "open terminal" actually
+        # pop a window; CREATE_NEW_PROCESS_GROUP keeps the child from
+        # terminating Jarvis with us (Ctrl+C isolation). GUI apps (notepad,
+        # explorer) ignore the console flag harmlessly.
+        popen_kwargs["creationflags"] = (
+            getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
     subprocess.Popen(argv, **popen_kwargs)
 
 

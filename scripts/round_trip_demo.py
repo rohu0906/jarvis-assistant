@@ -318,7 +318,13 @@ def main_execute() -> int:
             print(f"  Transcript: {transcript!r}")
             wav_path.unlink(missing_ok=True)
 
-            if transcript.strip().lower() in ("stop", "stop", "quit", "exit"):
+            if not transcript.strip():
+                print("  No command heard; trying again.")
+                if not args.repeat:
+                    break
+                continue
+
+            if transcript.strip().lower() in ("stop", "quit", "exit"):
                 print("  'stop' heard; done.")
                 break
 
@@ -329,11 +335,19 @@ def main_execute() -> int:
                 f"(src={intent.source}, conf={intent.confidence})"
             )
             print(f"  Result:  ok={exec_result.success} :: {exec_result.response_text}")
+            if exec_result.detail:
+                print(f"  Detail:  {exec_result.detail}")
             tts.speak(exec_result.response_text)
             print("  Spoken.")
 
             if not args.repeat:
                 break
+
+            # Give TTS audio to finish (and fade from the mic) before the next
+            # round, and clear accumulated detector state, so the response
+            # itself can't fire a false wake word.
+            time.sleep(1.5)
+            detector.reset()
     except KeyboardInterrupt:
         print("\nInterrupted; done.")
     print(f"\nM2 exit-criteria check complete ({round_no} round(s)).")

@@ -155,6 +155,26 @@ def _validate_config(config: dict[str, Any]) -> None:
     if not isinstance(llm_cfg.get("n_threads", 4), int) or not (1 <= llm_cfg["n_threads"] <= 128):
         raise ValueError("llm.n_threads must be an int in [1, 128]")
 
+    # llm models / active model (new in M3)
+    models = llm_cfg.get("models")
+    if models is not None and not isinstance(models, dict):
+        raise ValueError("llm.models must be a mapping of model_name -> spec")
+    if models is not None:
+        for name, spec in models.items():
+            if not isinstance(spec, dict):
+                raise ValueError(f"llm.models.{name} must be a mapping of spec fields")
+            for key in ("context_length", "max_tokens"):
+                val = spec.get(key)
+                if val is not None and (not isinstance(val, int) or val < 1):
+                    raise ValueError(f"llm.models.{name}.{key} must be an int >= 1")
+            for key in ("temperature", "top_p"):
+                val = spec.get(key)
+                if val is not None and not 0.0 <= val <= 2.0:
+                    raise ValueError(f"llm.models.{name}.{key} must be in [0.0, 2.0]")
+    active_model = llm_cfg.get("active_model")
+    if active_model is not None and not isinstance(active_model, str):
+        raise ValueError("llm.active_model must be a string")
+
     # security
     sec = config.get("security", {})
     if not isinstance(sec.get("command_blocklist", []), list):
