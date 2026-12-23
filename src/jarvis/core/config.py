@@ -35,8 +35,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "model": "base",
         "device": "cpu",
         "compute_type": "int8",
-        "use_vad": true,
-        "vad_model_path": null,
+        "use_vad": True,
+        "vad_model_path": None,
     },
     "tts": {
         "engine": "piper",

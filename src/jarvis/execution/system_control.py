@@ -28,6 +28,7 @@ import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import ClassVar
 
 from jarvis.parser.base import ParsedIntent
 
@@ -117,7 +118,8 @@ _VTable16 = _vtable_struct(16)
 # (rather than ctypes.GUID, which does not exist as a module attribute) so
 # this module stays importable on Linux/macOS too.
 class _GUID(ctypes.Structure):
-    _fields_ = [
+    # ruff: RUF012 — ctypes uses _fields_ as a mutable class attribute by design
+    _fields_: ClassVar = [
         ("Data1", ctypes.c_uint32),
         ("Data2", ctypes.c_uint16),
         ("Data3", ctypes.c_uint16),
