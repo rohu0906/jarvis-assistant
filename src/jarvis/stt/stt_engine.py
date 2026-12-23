@@ -138,7 +138,9 @@ class STTEngine(BaseSTTEngine):
                 # No speech at all — return empty result instead of a
                 # hallucinated transcript from pure silence.
                 duration_ms = int(len(pcm_int16) / sample_rate * 1000) if sample_rate else 0
-                return TranscriptResult(text="", confidence=0.0, language="en", duration_ms=duration_ms)
+                return TranscriptResult(
+                    text="", confidence=0.0, language="en", duration_ms=duration_ms
+                )
             pcm_int16 = (audio_float32 * 32767.0).astype(np.int16)
 
         # faster-whisper accepts a float32 numpy array directly, so feed it

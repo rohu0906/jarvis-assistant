@@ -130,7 +130,11 @@ def _validate_config(config: dict[str, Any]) -> None:
         raise ValueError("stt.compute_type must be 'int8', 'float16', or 'float32'")
     if "use_vad" in s and not isinstance(s.get("use_vad"), bool):
         raise ValueError("stt.use_vad must be a boolean")
-    if "vad_model_path" in s and s.get("vad_model_path") is not None and not isinstance(s.get("vad_model_path"), str):
+    if (
+        "vad_model_path" in s
+        and s.get("vad_model_path") is not None
+        and not isinstance(s.get("vad_model_path"), str)
+    ):
         raise ValueError("stt.vad_model_path must be a string or null")
 
     # tts

@@ -183,9 +183,7 @@ class _CoreAudioVolume:
 
     def get_master_volume_scalar(self) -> float:
         # vtable[12] = GetMasterVolumeLevelScalar(PFLOAT)
-        ftype = ctypes.WINFUNCTYPE(
-            ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_float)
-        )
+        ftype = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(ctypes.c_float))
         func = ctypes.cast(_vt_entry(self._vtable, 12), ctypes.POINTER(ftype)).contents
         level = ctypes.c_float()
         hr = func(self._com_ptr(), ctypes.byref(level))
@@ -250,9 +248,7 @@ def _coreaudio_endpoint_volume() -> _CoreAudioVolume:
 
     # IMMEndpointEnumerator: QI(0) AddRef(1) Release(2) CreateDeviceEnum(3)
     # GetDefaultAudioEndpoint(4) EnumAudioEndPoints(5)
-    ep_vtable = _VTable5.from_address(
-        ctypes.cast(enumerator, ctypes.POINTER(ctypes.c_void_p))[0]
-    )
+    ep_vtable = _VTable5.from_address(ctypes.cast(enumerator, ctypes.POINTER(ctypes.c_void_p))[0])
     gde_type = ctypes.WINFUNCTYPE(
         ctypes.c_long,
         ctypes.c_void_p,
@@ -263,22 +259,22 @@ def _coreaudio_endpoint_volume() -> _CoreAudioVolume:
     )
     gde = ctypes.cast(_vt_entry(ep_vtable, 4), ctypes.POINTER(gde_type)).contents
     endpoint = ctypes.c_void_p()
-    hr = gde(enumerator, 0, 0, ctypes.byref(_IID_IMMDevice), ctypes.byref(endpoint))  # eRender, eConsole
+    hr = gde(
+        enumerator, 0, 0, ctypes.byref(_IID_IMMDevice), ctypes.byref(endpoint)
+    )  # eRender, eConsole
     if hr < 0:
         raise RuntimeError(f"GetDefaultAudioEndpoint: 0x{hr & 0xFFFFFFFF:08X}")
 
     # IMMDevice: QI(0) AddRef(1) Release(2) GetId(3) Activate(4) ...
     # Activate(rclsid, dwClsCtx, pActivateParams, riid, ppv)
-    act_vtable = _VTable5.from_address(
-        ctypes.cast(endpoint, ctypes.POINTER(ctypes.c_void_p))[0]
-    )
+    act_vtable = _VTable5.from_address(ctypes.cast(endpoint, ctypes.POINTER(ctypes.c_void_p))[0])
     act_type = ctypes.WINFUNCTYPE(
         ctypes.c_long,
-        ctypes.c_void_p,   # this
-        ctypes.c_void_p,   # rclsid
-        ctypes.c_uint32,   # dwClsCtx
-        ctypes.c_void_p,   # pActivateParams
-        ctypes.c_void_p,   # riid
+        ctypes.c_void_p,  # this
+        ctypes.c_void_p,  # rclsid
+        ctypes.c_uint32,  # dwClsCtx
+        ctypes.c_void_p,  # pActivateParams
+        ctypes.c_void_p,  # riid
         ctypes.POINTER(ctypes.c_void_p),  # ppv
     )
     activate = ctypes.cast(_vt_entry(act_vtable, 4), ctypes.POINTER(act_type)).contents
