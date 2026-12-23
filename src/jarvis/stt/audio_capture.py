@@ -100,3 +100,20 @@ class AudioCapture:
         """Return True if the audio contains speech."""
         timestamps = self.get_speech_timestamps(audio, self.model)
         return len(timestamps) > 0
+
+    def filter_speech(self, audio: np.ndarray) -> np.ndarray:
+        """Trim *audio* to the span that contains speech, using Silero VAD.
+
+        Keeps everything from the FIRST speech start to the LAST speech end
+        (internal pauses are preserved so word/phoneme continuity survives).
+        If no speech is detected, returns the original audio unchanged
+        (conservative — never hand whisper an empty clip).
+        """
+        timestamps = self.get_speech_timestamps(audio, self.model)
+        if not timestamps:
+            return audio
+        start = int(timestamps[0]["start"])
+        end = int(timestamps[-1]["end"])
+        if start <= 0 and end >= len(audio):
+            return audio
+        return audio[start:end]

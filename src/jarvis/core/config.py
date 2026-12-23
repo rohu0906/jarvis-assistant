@@ -32,9 +32,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "stt": {
         "engine": "faster-whisper",
-        "model": "small",
+        "model": "base",
         "device": "cpu",
         "compute_type": "int8",
+        "use_vad": true,
+        "vad_model_path": null,
     },
     "tts": {
         "engine": "piper",
@@ -126,6 +128,10 @@ def _validate_config(config: dict[str, Any]) -> None:
         raise ValueError("stt.device must be 'cpu', 'cuda', or 'mps'")
     if s.get("compute_type") not in ("int8", "float16", "float32"):
         raise ValueError("stt.compute_type must be 'int8', 'float16', or 'float32'")
+    if "use_vad" in s and not isinstance(s.get("use_vad"), bool):
+        raise ValueError("stt.use_vad must be a boolean")
+    if "vad_model_path" in s and s.get("vad_model_path") is not None and not isinstance(s.get("vad_model_path"), str):
+        raise ValueError("stt.vad_model_path must be a string or null")
 
     # tts
     t = config.get("tts", {})

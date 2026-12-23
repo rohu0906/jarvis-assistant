@@ -46,11 +46,10 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
     """
     if sys.platform.startswith("win"):
         # "terminal" prefers Windows Terminal (`wt`) when it is on PATH;
-        # otherwise fall back to PowerShell. ``cmd /k`` with detached stdio
-        # starts and exits instantly (no visible window). PowerShell needs
-        # -NoExit to keep the window open when stdio is DEVNULL; with it,
-        # a visible window appears reliably.
-        terminal = ["wt"] if shutil.which("wt") else ["powershell", "-NoExit"]
+        # otherwise fall back to PowerShell via `cmd /c start` which launches
+        # a truly independent console window that stays open even with
+        # DEVNULL stdio. `wt` and `powershell -NoExit` both fail with DEVNULL.
+        terminal = ["wt"] if shutil.which("wt") else ["cmd", "/c", "start", "", "powershell"]
         return {
             "notepad": ["notepad"],
             "calculator": ["calc"],

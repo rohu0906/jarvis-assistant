@@ -108,8 +108,32 @@ def wait_for_wake(
     return False
 
 
-def record_command(device: int | None, seconds: float, wav_path: Path) -> Path:
+def _apply_vad(audio: np.ndarray, threshold: float, frame_size: int = 512) -> np.ndarray:
+    """Trim *audio* to the span that contains speech (no frame deletion).
+
+    Keeps everything from the first loud frame to the last loud frame so
+    word/phoneme continuity survives. Deleting individual frames instead
+    corrupts audio ("decrease the volume" -> "degrees volume").
+    """
+    if len(audio) == 0:
+        return audio
+    n_frames = len(audio) // frame_size
+    if n_frames == 0:
+        return audio
+    frames = audio[:n_frames * frame_size].reshape(n_frames, frame_size)
+    rms = np.sqrt(np.mean(frames**2, axis=1))
+    loud = np.flatnonzero(rms > threshold)
+    if len(loud) == 0:
+        return audio
+    start, end = int(loud[0] * frame_size), int(loud[-1] * frame_size + frame_size)
+    return audio[start:end]
+
+
+def record_command(device: int | None, seconds: float, wav_path: Path, vad_threshold: float = 0.0) -> Path:
     """Record *seconds* of mono 16 kHz audio and write a 16-bit WAV.
+
+    If *vad_threshold* > 0, applies simple energy-based VAD to filter
+    silence before writing (reduces hallucinations on tiny model).
 
     Returns:
         The path to the written WAV file.
@@ -132,6 +156,8 @@ def record_command(device: int | None, seconds: float, wav_path: Path) -> Path:
         sd.wait()
 
     audio = np.clip(recording.flatten(), -1.0, 1.0)
+    if vad_threshold > 0:
+        audio = _apply_vad(audio, vad_threshold)
     pcm16 = (audio * 32767.0).astype(np.int16)
     with wave.open(str(wav_path), "wb") as wf:
         wf.setnchannels(1)
@@ -175,8 +201,16 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default="tiny",
-        help="faster-whisper model size for STT (default: tiny, as Dev A tested).",
+        default="base",
+        help="faster-whisper model size for STT (default: base; tiny hallucinates on short/noisy clips).",
+    )
+    parser.add_argument(
+        "--vad-threshold",
+        type=float,
+        default=0.0,
+        help="Optional coarse energy pre-trim for the demo recording (default: off). "
+        "The STT engine already trims silence with Silero VAD, so leave this off "
+        "unless you need to trim a very long recording before writing the WAV.",
     )
     parser.add_argument(
         "--piper",
@@ -229,7 +263,7 @@ def main() -> int:
     _banner(step, total, f"RECORD command ({args.record_seconds:.0f}s)")
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav_path = Path(tmp.name)
-    record_command(args.device, args.record_seconds, wav_path)
+    record_command(args.device, args.record_seconds, wav_path, vad_threshold=args.vad_threshold)
     step += 1
 
     _banner(step, total, f"STT (faster-whisper {args.model})")
@@ -311,7 +345,7 @@ def main_execute() -> int:
 
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
                 wav_path = Path(tmp.name)
-            record_command(args.device, args.record_seconds, wav_path)
+            record_command(args.device, args.record_seconds, wav_path, vad_threshold=args.vad_threshold)
 
             result = stt.transcribe_file(wav_path)
             transcript = result.text

@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from faster_whisper import WhisperModel
 
+from jarvis.stt.audio_capture import AudioCapture
 from jarvis.stt.base import STTEngine as BaseSTTEngine
 from jarvis.stt.base import TranscriptResult
 from jarvis.stt.vosk_engine import VoskEngine
@@ -23,11 +24,13 @@ from jarvis.stt.vosk_engine import VoskEngine
 class STTEngine(BaseSTTEngine):
     def __init__(
         self,
-        model_size: str = "tiny",
+        model_size: str = "base",
         device: str = "cpu",
         use_fallback: bool = False,
         vosk_model_path: str = "models/vosk-model-small-en-us-0.15",
         language: str | None = "en",
+        use_vad: bool = True,
+        vad_model_path: str | None = None,
     ):
         """
         Initialize the Whisper model, optionally with Vosk fallback enabled.
@@ -43,6 +46,7 @@ class STTEngine(BaseSTTEngine):
         """
         self.use_fallback = use_fallback
         self.language = language
+        self.use_vad = use_vad
         self.whisper_model: WhisperModel | None = None
         try:
             self.whisper_model = WhisperModel(model_size, device=device, compute_type="int8")
@@ -54,6 +58,16 @@ class STTEngine(BaseSTTEngine):
         # present never fails.
         self._vosk_engine: VoskEngine | None = None
         self._vosk_model_path = vosk_model_path
+
+        # VAD for filtering silence before transcription (optional, reduces
+        # hallucinations on short/noisy clips with small models).
+        self._vad: AudioCapture | None = None
+        if self.use_vad:
+            try:
+                self._vad = AudioCapture(vad_model_path=vad_model_path)
+            except Exception as e:
+                print(f"Warning: VAD unavailable ({e}). Proceeding without VAD filtering.")
+                self._vad = None
 
     @property
     def vosk_engine(self) -> VoskEngine | None:
@@ -113,10 +127,23 @@ class STTEngine(BaseSTTEngine):
         if self.whisper_model is None:  # guarded by caller; for type checkers
             raise RuntimeError("Whisper model not loaded.")
 
+        pcm_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
+        audio_float32 = pcm_int16.astype(np.float32) / 32768.0
+
+        # VAD: strip leading/trailing silence so small models don't
+        # hallucinate on quiet segments.
+        if self._vad is not None:
+            audio_float32 = self._vad.filter_speech(audio_float32)
+            if len(audio_float32) == 0:
+                # No speech at all — return empty result instead of a
+                # hallucinated transcript from pure silence.
+                duration_ms = int(len(pcm_int16) / sample_rate * 1000) if sample_rate else 0
+                return TranscriptResult(text="", confidence=0.0, language="en", duration_ms=duration_ms)
+            pcm_int16 = (audio_float32 * 32767.0).astype(np.int16)
+
         # faster-whisper accepts a float32 numpy array directly, so feed it
         # the decoded samples instead of a file path (av/file-decoding path
         # only triggers for path/BytesIO inputs).
-        pcm_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
         audio_float32 = pcm_int16.astype(np.float32) / 32768.0
 
         # Pin the language (default "en"). Tiny models auto-detecting on
