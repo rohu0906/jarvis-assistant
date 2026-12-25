@@ -56,8 +56,11 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
             "paint": ["mspaint"],
             "file explorer": ["explorer"],
             "explorer": ["explorer"],
-            "command prompt": ["cmd"],
-            "powershell": ["powershell"],
+            # bare "cmd"/"powershell" with DEVNULL stdio flash-close; launch
+            # them via `start` so they get their own persistent console window
+            # (same pattern as the "terminal" fallback).
+            "command prompt": ["cmd", "/c", "start", "", "cmd"],
+            "powershell": ["cmd", "/c", "start", "", "powershell"],
             "vs code": ["code"],
             "code": ["code"],
             "terminal": terminal,

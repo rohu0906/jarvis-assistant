@@ -201,8 +201,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model",
-        default="base",
-        help="faster-whisper model size for STT (default: base; tiny hallucinates on short/noisy clips).",
+        default="small",
+        help="faster-whisper model size for STT (default: small; base garbles 'decrease' -> 'beot').",
     )
     parser.add_argument(
         "--vad-threshold",

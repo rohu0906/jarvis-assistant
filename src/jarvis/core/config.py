@@ -32,7 +32,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "stt": {
         "engine": "faster-whisper",
-        "model": "base",
+        "model": "small",
         "device": "cpu",
         "compute_type": "int8",
         "use_vad": True,

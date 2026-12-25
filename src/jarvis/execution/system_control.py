@@ -145,11 +145,18 @@ _IID_IAudioEndpointVolume = _guid_from_string("{5FC7E94F-71D8-424F-9B4D-EAC50D6C
 _IID_IMMDevice = _guid_from_string("{D6668895-8D64-4B62-9F0E-4001E5B21B4B}")
 
 
+# RPC_E_CHANGED_MODE (0x80010106): the process already initialized COM in
+# a different mode (ONNX Runtime — used by the wake-word and Silero VAD
+# models — initializes COM multithreaded at startup). COM is usable
+# regardless; apartment mode only matters for callbacks, which we have none.
+_RPC_E_CHANGED_MODE = 0x80010106
+
+
 def _co_initialize() -> None:
     """Initialize the COM apartment for this thread (one-shot).
 
-    S_FALSE (hr == 1) means the thread already has a COM apartment —
-    that's fine, we can still use it. Only negative hr values are errors.
+    S_OK / S_FALSE / RPC_E_CHANGED_MODE all mean "COM is initialized,
+    proceed". Only other HRESULTs are fatal.
     """
     global _COM_INITIALIZED
     if _COM_INITIALIZED:
@@ -158,9 +165,9 @@ def _co_initialize() -> None:
     co_init.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     co_init.restype = ctypes.c_long
     hr = co_init(None, 0)  # COINIT_APARTMENTTHREADED
-    if hr < 0:
-        raise RuntimeError(f"CoInitializeEx failed: 0x{hr & 0xFFFFFFFF:08X}")
-    # hr == 0 (S_OK) = we initialized; hr == 1 (S_FALSE) = already initialized
+    hr_u = hr & 0xFFFFFFFF  # unsigned HRESULT comparison (mask, never hand-decode)
+    if hr_u not in (0, 1, _RPC_E_CHANGED_MODE):
+        raise RuntimeError(f"CoInitializeEx failed: 0x{hr_u:08X}")
     _COM_INITIALIZED = True
 
 

@@ -106,8 +106,7 @@ class AudioCapture:
 
         Keeps everything from the FIRST speech start to the LAST speech end
         (internal pauses are preserved so word/phoneme continuity survives).
-        If no speech is detected, returns the original audio unchanged
-        (conservative — never hand whisper an empty clip).
+        If no speech is detected, returns the original audio unchanged.
         """
         timestamps = self.get_speech_timestamps(audio, self.model)
         if not timestamps:
@@ -117,3 +116,12 @@ class AudioCapture:
         if start <= 0 and end >= len(audio):
             return audio
         return audio[start:end]
+
+    def speech_detected(self, audio: np.ndarray) -> bool:
+        """True if Silero VAD finds any speech segment in *audio*.
+
+        Use this BEFORE handing audio to a small whisper model: transcribing
+        pure silence makes whisper hallucinate short phrases (a quiet clip
+        once came back as "Ciao!").
+        """
+        return self.has_speech(audio)
