@@ -46,17 +46,21 @@ def default_launch_map() -> dict[str, AppLaunchSpec]:
     """
     if sys.platform.startswith("win"):
         # "terminal" prefers Windows Terminal (`wt`) when it is on PATH;
-        # otherwise fall back to cmd.exe. ``/k`` keeps the prompt open (a bare
-        # ``cmd`` with DEVNULL stdio starts and exits instantly -> no window).
-        terminal = ["wt"] if shutil.which("wt") else ["cmd", "/k"]
+        # otherwise fall back to PowerShell via `cmd /c start` which launches
+        # a truly independent console window that stays open even with
+        # DEVNULL stdio. `wt` and `powershell -NoExit` both fail with DEVNULL.
+        terminal = ["wt"] if shutil.which("wt") else ["cmd", "/c", "start", "", "powershell"]
         return {
             "notepad": ["notepad"],
             "calculator": ["calc"],
             "paint": ["mspaint"],
             "file explorer": ["explorer"],
             "explorer": ["explorer"],
-            "command prompt": ["cmd"],
-            "powershell": ["powershell"],
+            # bare "cmd"/"powershell" with DEVNULL stdio flash-close; launch
+            # them via `start` so they get their own persistent console window
+            # (same pattern as the "terminal" fallback).
+            "command prompt": ["cmd", "/c", "start", "", "cmd"],
+            "powershell": ["cmd", "/c", "start", "", "powershell"],
             "vs code": ["code"],
             "code": ["code"],
             "terminal": terminal,
@@ -88,8 +92,15 @@ def _default_opener(argv: list[str]) -> None:
     )
     if os.name == "posix":
         popen_kwargs["start_new_session"] = True
-    else:  # Windows: do not inherit the controlling console / terminate with us
-        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:  # Windows: console apps (cmd, powershell) must get their OWN
+        # console window, or they attach to the parent console and never
+        # become visible. CREATE_NEW_CONSOLE makes "open terminal" actually
+        # pop a window; CREATE_NEW_PROCESS_GROUP keeps the child from
+        # terminating Jarvis with us (Ctrl+C isolation). GUI apps (notepad,
+        # explorer) ignore the console flag harmlessly.
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+        )
     subprocess.Popen(argv, **popen_kwargs)
 
 

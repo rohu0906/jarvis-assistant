@@ -70,6 +70,7 @@ _VERB_ACTION_MAP = {
     "make": None,
     "get": None,
     "mute": "mute",
+    "unmute": "unmute",
     "lower": "down",
     "decrease": "down",
 }
@@ -98,13 +99,13 @@ def _default_rules() -> list[Rule]:
             IntentType.SYSTEM_CTRL,
             re.compile(
                 r"^(?:please\s+)?"
-                r"(?P<verb>turn|set|make|get|mute|raise|lower|increase|decrease)?"
+                r"(?P<verb>turn|set|make|get|mute|unmute|raise|lower|increase|decrease)?"
                 r"\s*"
-                r"(?P<action_pre>up|down|louder|quieter|toggle|muted?|on|off)?"
+                r"(?P<action_pre>up|down|louder|quieter|toggle|muted?|unmute|on|off)?"
                 r"\s*(?:(?:the|my|your|it)\s+)?"
                 r"(?P<target>volume|brightness|screen|wifi|wi-fi|bluetooth|music|pc)\s*"
                 r"(?:(?:the|my|your|it)\s+)?"
-                r"(?P<action_post>up|down|louder|quieter|on|off|muted?|toggle)?"
+                r"(?P<action_post>up|down|louder|quieter|on|off|muted?|unmute|toggle)?"
                 r"\s*$",
                 _C,
             ),

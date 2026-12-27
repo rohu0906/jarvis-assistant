@@ -98,8 +98,11 @@ class SecurityManager:
         # 2. Intent-specific checks
         if intent.intent == IntentType.OPEN_APP:
             app_name = intent.entities.get("app", "").lower().strip()
-            if any(blocked in app_name for blocked in self.policy.blocked_apps):
-                return False, "HIGH", f"Application '{app_name}' is blocklisted"
+            # Exact or word-boundary match only — "powershell.exe" shouldn't block "powershell"
+            for blocked in self.policy.blocked_apps:
+                b = blocked.lower()
+                if app_name == b or re.search(rf"\b{re.escape(b)}\b", app_name):
+                    return False, "HIGH", f"Application '{app_name}' is blocklisted"
 
         elif intent.intent == IntentType.SEARCH_FILES:
             query = intent.entities.get("query", "")

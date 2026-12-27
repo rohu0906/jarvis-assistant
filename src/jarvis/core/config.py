@@ -35,6 +35,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "model": "small",
         "device": "cpu",
         "compute_type": "int8",
+        "use_vad": True,
+        "vad_model_path": None,
     },
     "tts": {
         "engine": "piper",
@@ -126,6 +128,14 @@ def _validate_config(config: dict[str, Any]) -> None:
         raise ValueError("stt.device must be 'cpu', 'cuda', or 'mps'")
     if s.get("compute_type") not in ("int8", "float16", "float32"):
         raise ValueError("stt.compute_type must be 'int8', 'float16', or 'float32'")
+    if "use_vad" in s and not isinstance(s.get("use_vad"), bool):
+        raise ValueError("stt.use_vad must be a boolean")
+    if (
+        "vad_model_path" in s
+        and s.get("vad_model_path") is not None
+        and not isinstance(s.get("vad_model_path"), str)
+    ):
+        raise ValueError("stt.vad_model_path must be a string or null")
 
     # tts
     t = config.get("tts", {})
@@ -154,6 +164,26 @@ def _validate_config(config: dict[str, Any]) -> None:
         raise ValueError("llm.server_port must be a valid port (1-65535)")
     if not isinstance(llm_cfg.get("n_threads", 4), int) or not (1 <= llm_cfg["n_threads"] <= 128):
         raise ValueError("llm.n_threads must be an int in [1, 128]")
+
+    # llm models / active model (new in M3)
+    models = llm_cfg.get("models")
+    if models is not None and not isinstance(models, dict):
+        raise ValueError("llm.models must be a mapping of model_name -> spec")
+    if models is not None:
+        for name, spec in models.items():
+            if not isinstance(spec, dict):
+                raise ValueError(f"llm.models.{name} must be a mapping of spec fields")
+            for key in ("context_length", "max_tokens"):
+                val = spec.get(key)
+                if val is not None and (not isinstance(val, int) or val < 1):
+                    raise ValueError(f"llm.models.{name}.{key} must be an int >= 1")
+            for key in ("temperature", "top_p"):
+                val = spec.get(key)
+                if val is not None and not 0.0 <= val <= 2.0:
+                    raise ValueError(f"llm.models.{name}.{key} must be in [0.0, 2.0]")
+    active_model = llm_cfg.get("active_model")
+    if active_model is not None and not isinstance(active_model, str):
+        raise ValueError("llm.active_model must be a string")
 
     # security
     sec = config.get("security", {})
